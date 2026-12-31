@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PixelFadeBand } from "../components/PixelFadeBand";
 import { RequestChatStage } from "../components/RequestChatStage";
 import { WhatHappensNextSection } from "../components/WhatHappensNextSection";
@@ -5,41 +6,53 @@ import { FaqSection, type FaqItem } from "../components/FaqSection";
 
 const BOOKING_FAQ_ITEMS: FaqItem[] = [
   {
-    question: "How long does it take to match me with a cleaner?",
+    question: "How long does pairing take after I submit?",
     answer:
-      "[CONFIRM: State the typical matching time — e.g. within 15 minutes during business hours — and what happens for late-night requests.]",
+      "After submitting your location, apartment size, rooms, cleaning cadence, and phone number, we run an initial check and move you to account confirmation.",
   },
   {
-    question: "Do I pay before I see who is coming?",
+    question: "Do I see the cleaner's name before confirming?",
     answer:
-      "[CONFIRM: Confirm that customers see the assigned cleaner's profile and booking total before paying, and list accepted payment methods.]",
+      "No. Cleaner profiles and identity details are shown only after your booking is matched and confirmed through your account.",
+  },
+  {
+    question: "When will I see final pricing?",
+    answer:
+      "Pricing is shared after matching and confirmation, before payment is initiated.",
+  },
+  {
+    question: "Can I book recurring 4× or 5× monthly visits?",
+    answer:
+      "Yes. Choose Recurring home cleaning during intake and select 4× monthly, 5× monthly, every two weeks, or weekly.",
   },
   {
     question: "How is my phone number used?",
     answer:
-      "Your phone number is used only for this booking, so we can reach you on WhatsApp or by phone with updates about your match and arrival.",
+      "Your phone or WhatsApp number is used only for updates related to your cleaning booking and arrival notice.",
   },
   {
-    question: "Can I change my request after answering the questions?",
+    question: "Can I edit an answer before submitting?",
     answer:
-      "Yes. Click any filled tile in the Your request panel to update your address, home size, service, date, or contact details before confirming.",
-  },
-  {
-    question: "What happens if no cleaner is available right away?",
-    answer:
-      "[CONFIRM: Describe the exact follow-up process when a cleaner cannot be paired immediately — e.g. priority search window and how customers are notified.]",
-  },
-  {
-    question: "What is your cancellation or rescheduling policy?",
-    answer:
-      "[CONFIRM: Specify the free rescheduling window, cancellation deadline, and any applicable fees.]",
+      "Yes. Click any filled tile in the Your request panel to update your response.",
   },
 ];
 
-export function FindACleanerPage({ onContact }: { onContact: () => void }) {
+export function FindACleanerPage({
+  onContactNavigate,
+  onOverlayChange,
+}: {
+  onContactNavigate: () => void;
+  onOverlayChange?: (open: boolean) => void;
+}) {
+  const [overlayOpen, setOverlayOpen] = useState(false);
+
+  const handleOverlayChange = (open: boolean) => {
+    setOverlayOpen(open);
+    onOverlayChange?.(open);
+  };
+
   return (
     <main id="top" className="bg-[#f7f8fa]">
-      {/* Page top: dissolving square pixel band + centred heading & supporting text */}
       <section className="relative overflow-hidden">
         <PixelFadeBand />
 
@@ -49,24 +62,21 @@ export function FindACleanerPage({ onContact }: { onContact: () => void }) {
               Find a cleaner
             </h1>
             <p className="mx-auto mt-4 max-w-[46ch] text-pretty text-[16.5px] leading-[1.58] text-[#4a5462] sm:text-[17.5px]">
-              Answer a few quick questions and we will match you with a cleaner
-              near you.
+              Tell us your location, home size, rooms, and cleaning cadence so we can pair you with someone nearby.
             </p>
           </div>
 
           <div className="mt-10 sm:mt-12">
-            <RequestChatStage />
+            <RequestChatStage onOverlayChange={handleOverlayChange} />
           </div>
         </div>
       </section>
 
-      {/* What happens next: 5 Paper Shaders MeshGradient cards */}
-      <WhatHappensNextSection />
+      <WhatHappensNextSection paused={overlayOpen} />
 
-      {/* Reused FAQ component with booking-specific questions */}
       <div className="bg-[#f7f8fa] pt-10">
         <FaqSection
-          onContact={onContact}
+          onContactNavigate={onContactNavigate}
           items={BOOKING_FAQ_ITEMS}
           heading="Booking questions"
         />

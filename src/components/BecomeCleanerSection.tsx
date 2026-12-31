@@ -15,9 +15,7 @@ export function BecomeCleanerSection({
       aria-labelledby="become-cleaner-heading"
     >
       <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-        {/* Plain white background matching cleaner-ref.png (Bachs layout) */}
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
-          {/* Left column, vertically centered */}
           <div className="lg:col-span-5">
             <h2
               id="become-cleaner-heading"
@@ -29,12 +27,11 @@ export function BecomeCleanerSection({
               Join Castiel as a cleaner or bring your agency. Choose when you
               work and get matched with homes near you.
             </p>
-
             <div className="mt-7">
               <button
                 type="button"
                 onClick={onApply}
-                className="castiel-btn inline-flex min-h-[48px] cursor-pointer items-center gap-2 px-6 py-3 text-[15px] font-medium whitespace-nowrap"
+                className="castiel-btn inline-flex min-h-[48px] cursor-pointer items-center gap-2 whitespace-nowrap px-6 py-3 text-[15px] font-medium"
               >
                 Become a cleaner
                 <ChevronRight className="h-4 w-4 stroke-[2.25]" />
@@ -42,8 +39,7 @@ export function BecomeCleanerSection({
             </div>
           </div>
 
-          {/* Right column: two tall photos side by side with 5px radius */}
-          <div className="grid gap-6 sm:grid-cols-2 lg:col-span-7">
+          <div className="grid gap-6 md:grid-cols-2 lg:col-span-7">
             <article className="flex flex-col">
               <div className="aspect-[3/4] w-full overflow-hidden rounded-[5px] bg-[#eef0f3]">
                 <img
@@ -58,7 +54,8 @@ export function BecomeCleanerSection({
               </p>
             </article>
 
-            <article className="flex flex-col">
+            {/* Second photo hidden on mobile (< 768px) per layout brief */}
+            <article className="hidden flex-col md:flex">
               <div className="aspect-[3/4] w-full overflow-hidden rounded-[5px] bg-[#eef0f3]">
                 <img
                   src={CLEANER_AGENCY_IMAGE}

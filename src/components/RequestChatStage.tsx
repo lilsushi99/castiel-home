@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  ArrowUp,
-  Pencil,
-  X,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowUp, Check, ChevronDown, ChevronUp, Pencil, RotateCcw } from "lucide-react";
 import { CastielMark } from "./BrandMark";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "./ui/dialog";
+import { pushActivityEvent } from "../lib/activityStore";
 import {
   type BedroomOption,
   type CleaningRequestData,
@@ -29,15 +28,7 @@ import {
 
 const ROOM_BG = "/src/assets/images/castiel_about_living_1798663587044.jpg";
 
-type StepId =
-  | "location"
-  | "homeType"
-  | "bedrooms"
-  | "service"
-  | "frequency"
-  | "schedule"
-  | "contactMethod"
-  | "phone";
+type StepId = "location" | "homeType" | "bedrooms" | "service" | "frequency" | "phone";
 
 interface ChatMessage {
   id: string;
@@ -53,7 +44,12 @@ const SERVICES: CleaningServiceOption[] = [
   "Deep cleaning",
   "Move-in or move-out cleaning",
 ];
-const FREQUENCIES: FrequencyOption[] = ["Weekly", "Every two weeks", "Monthly"];
+const FREQUENCIES: FrequencyOption[] = [
+  "4× monthly",
+  "5× monthly",
+  "Every two weeks",
+  "Weekly",
+];
 const TIMES_OF_DAY: TimeOfDayOption[] = [
   "Morning (8am–12pm)",
   "Afternoon (12pm–4pm)",
@@ -62,38 +58,37 @@ const TIMES_OF_DAY: TimeOfDayOption[] = [
 const CONTACT_METHODS: ContactMethodOption[] = ["WhatsApp", "Phone call"];
 
 const MATCH_STEPS = [
-  "Reviewing your request",
-  "Looking for a cleaner",
+  "Reviewing request",
+  "Searching nearby cleaners",
   "Pairing",
 ];
+
+// 16 seconds total matching duration (within requested 15–20s window)
+const TOTAL_MATCH_MS = 16000;
 
 function getActiveSteps(data: CleaningRequestData): StepId[] {
   const steps: StepId[] = ["location", "homeType", "bedrooms", "service"];
   if (data.service === "Recurring home cleaning") {
     steps.push("frequency");
   }
-  steps.push("schedule", "contactMethod", "phone");
+  steps.push("phone");
   return steps;
 }
 
 function getQuestionText(step: StepId): string {
   switch (step) {
     case "location":
-      return "Where is your apartment?";
+      return "Where is your apartment located?";
     case "homeType":
-      return "What type of home is it?";
+      return "What apartment or home size is it?";
     case "bedrooms":
-      return "How many bedrooms?";
+      return "How many rooms or bedrooms?";
     case "service":
-      return "What kind of cleaning?";
+      return "What kind of cleaning do you need?";
     case "frequency":
-      return "How often?";
-    case "schedule":
-      return "When should we come?";
-    case "contactMethod":
-      return "How should we reach you?";
+      return "Which recurring cadence works best?";
     case "phone":
-      return "What is your number?";
+      return "What is your phone or WhatsApp number?";
   }
 }
 
@@ -109,10 +104,6 @@ function isStepComplete(step: StepId, data: CleaningRequestData): boolean {
       return Boolean(data.service);
     case "frequency":
       return Boolean(data.frequency);
-    case "schedule":
-      return Boolean(data.date && data.timeOfDay);
-    case "contactMethod":
-      return Boolean(data.contactMethod);
     case "phone":
       return validatePhoneNumber(data.phone).valid;
   }
@@ -130,10 +121,6 @@ function formatAnswerLabel(step: StepId, data: CleaningRequestData): string {
       return data.service;
     case "frequency":
       return data.frequency;
-    case "schedule":
-      return `${formatReadableDate(data.date)} · ${data.timeOfDay}`;
-    case "contactMethod":
-      return data.contactMethod;
     case "phone":
       return data.phone;
   }
@@ -147,35 +134,44 @@ function getTodayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
-export function RequestChatStage() {
+export function RequestChatStage({
+  onOverlayChange,
+}: {
+  onOverlayChange?: (open: boolean) => void;
+}) {
   const [data, setData] = useState<CleaningRequestData>(() => loadSavedRequest());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentStep, setCurrentStep] = useState<StepId>("location");
   const [editingStep, setEditingStep] = useState<StepId | null>(null);
   const [typing, setTyping] = useState(false);
-  const [stagePhase, setStagePhase] = useState<"chat" | "matching" | "done">("chat");
+  const [stagePhase, setStagePhase] = useState<"chat" | "matching" | "done" | "confirmed">("chat");
   const [matchStepIdx, setMatchStepIdx] = useState(0);
+  const [matchSecondsLeft, setMatchSecondsLeft] = useState(16);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [authPlaceholderNotice, setAuthPlaceholderNotice] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
   const [mobileTilesOpen, setMobileTilesOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [prefSaved, setPrefSaved] = useState(false);
 
-  // Field inputs
   const [locationDraft, setLocationDraft] = useState("");
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [dateDraft, setDateDraft] = useState(() => data.date || getTodayIso());
-  const [timeDraft, setTimeDraft] = useState<TimeOfDayOption | "">(() => data.timeOfDay);
-  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [phoneDraft, setPhoneDraft] = useState(() => data.phone);
   const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const countdownRef = useRef<number | null>(null);
   const initializedRef = useRef(false);
 
   const activeSteps = useMemo(() => getActiveSteps(data), [data]);
   const completedCount = activeSteps.filter((s) => isStepComplete(s, data)).length;
+
+  useEffect(() => {
+    onOverlayChange?.(authModalOpen);
+  }, [authModalOpen, onOverlayChange]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -192,10 +188,10 @@ export function RequestChatStage() {
   useEffect(() => {
     return () => {
       timersRef.current.forEach((id) => window.clearTimeout(id));
+      if (countdownRef.current) window.clearInterval(countdownRef.current);
     };
   }, []);
 
-  // Scroll chat gently when messages or typing state changes
   useEffect(() => {
     const el = chatScrollRef.current;
     if (!el) return;
@@ -205,16 +201,6 @@ export function RequestChatStage() {
     });
   }, [messages, typing, currentStep, reducedMotion]);
 
-  // Escape key closes result modal
-  useEffect(() => {
-    if (!modalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setModalOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [modalOpen]);
-
   const scheduleTimer = (fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
     timersRef.current.push(id);
@@ -222,25 +208,19 @@ export function RequestChatStage() {
   };
 
   const askQuestion = (step: StepId, isEdit = false) => {
-    const delay = reducedMotion ? 0 : 480;
+    const delay = reducedMotion ? 0 : 420;
     setCurrentStep(step);
-    if (isEdit) {
-      setEditingStep(step);
-    }
+    if (isEdit) setEditingStep(step);
 
     if (step === "location") {
       setLocationDraft(data.location);
       setLocationError(null);
-    } else if (step === "schedule") {
-      setDateDraft(data.date || getTodayIso());
-      setTimeDraft(data.timeOfDay);
-      setScheduleError(null);
     } else if (step === "phone") {
       setPhoneDraft(data.phone);
       setPhoneError(null);
     }
 
-    if (delay === 0) {
+    const pushPrompt = () => {
       setTyping(false);
       setMessages((prev) => [
         ...prev,
@@ -250,24 +230,17 @@ export function RequestChatStage() {
           text: isEdit ? `Update: ${getQuestionText(step)}` : getQuestionText(step),
         },
       ]);
+    };
+
+    if (delay === 0) {
+      pushPrompt();
       return;
     }
 
     setTyping(true);
-    scheduleTimer(() => {
-      setTyping(false);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `q-${step}-${Date.now()}`,
-          sender: "castiel",
-          text: isEdit ? `Update: ${getQuestionText(step)}` : getQuestionText(step),
-        },
-      ]);
-    }, delay);
+    scheduleTimer(pushPrompt, delay);
   };
 
-  // Boot conversation once — restore saved answers if the user returns
   useEffect(() => {
     if (initializedRef.current) return;
     initializedRef.current = true;
@@ -278,16 +251,8 @@ export function RequestChatStage() {
     const seeded: ChatMessage[] = [];
     for (const s of savedSteps) {
       if (isStepComplete(s, data)) {
-        seeded.push({
-          id: `init-q-${s}`,
-          sender: "castiel",
-          text: getQuestionText(s),
-        });
-        seeded.push({
-          id: `init-a-${s}`,
-          sender: "user",
-          text: formatAnswerLabel(s, data),
-        });
+        seeded.push({ id: `init-q-${s}`, sender: "castiel", text: getQuestionText(s) });
+        seeded.push({ id: `init-a-${s}`, sender: "user", text: formatAnswerLabel(s, data) });
       } else {
         break;
       }
@@ -302,7 +267,7 @@ export function RequestChatStage() {
         {
           id: "restored-ready",
           sender: "castiel",
-          text: "Your saved request is ready. Click any tile to edit, or confirm below.",
+          text: "Your saved request is ready. Click any tile to edit, or find a cleaner below.",
         },
       ]);
       setCurrentStep("phone");
@@ -311,34 +276,56 @@ export function RequestChatStage() {
   }, []);
 
   const beginMatching = (finalData: CleaningRequestData) => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    if (countdownRef.current) window.clearInterval(countdownRef.current);
+
     setTyping(false);
     setEditingStep(null);
-    setAuthPlaceholderNotice(null);
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `thanks-${Date.now()}`,
-        sender: "castiel",
-        text: "Thank you. Give us a moment.",
-      },
-    ]);
+    setAuthError(null);
+    setPrefSaved(false);
 
-    scheduleTimer(
-      () => {
-        setStagePhase("matching");
-        setMatchStepIdx(0);
+    // Wire real intake submission into the shared activity event store
+    pushActivityEvent({
+      kind: "request",
+      title: "New booking request",
+      detail: `Requested a ${finalData.bedrooms}-bedroom ${finalData.homeType.toLowerCase()} clean in ${finalData.location}.`,
+    });
 
-        scheduleTimer(() => setMatchStepIdx(1), reducedMotion ? 100 : 1050);
-        scheduleTimer(() => setMatchStepIdx(2), reducedMotion ? 200 : 2100);
-        scheduleTimer(async () => {
-          const result = await requestMatch(finalData);
-          setMatchResult(result);
-          setStagePhase("done");
-          setModalOpen(true);
-        }, reducedMotion ? 320 : 3200);
-      },
-      reducedMotion ? 80 : 650
-    );
+    setStagePhase("matching");
+    setMatchStepIdx(0);
+    setMatchSecondsLeft(reducedMotion ? 1 : TOTAL_MATCH_MS / 1000);
+
+    const totalMs = reducedMotion ? 1200 : TOTAL_MATCH_MS;
+
+    if (!reducedMotion) {
+      const started = Date.now();
+      countdownRef.current = window.setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((totalMs - (Date.now() - started)) / 1000));
+        setMatchSecondsLeft(remaining);
+        if (remaining <= 0 && countdownRef.current) {
+          window.clearInterval(countdownRef.current);
+        }
+      }, 250);
+    }
+
+    scheduleTimer(() => setMatchStepIdx(1), Math.round(totalMs * 0.34));
+    scheduleTimer(() => setMatchStepIdx(2), Math.round(totalMs * 0.68));
+    scheduleTimer(async () => {
+      if (countdownRef.current) window.clearInterval(countdownRef.current);
+      const result = await requestMatch(finalData);
+      setMatchResult(result);
+      setStagePhase("done");
+      setAuthModalOpen(true);
+
+      if (result.status === "matched") {
+        pushActivityEvent({
+          kind: "matched",
+          title: "Cleaner matched",
+          detail: `A vetted cleaner is ready for ${finalData.location}.`,
+        });
+      }
+    }, totalMs);
   };
 
   const commitAnswer = (
@@ -349,16 +336,11 @@ export function RequestChatStage() {
     setData(nextData);
     setMessages((prev) => [
       ...prev,
-      {
-        id: `a-${step}-${Date.now()}`,
-        sender: "user",
-        text: displayLabel,
-      },
+      { id: `a-${step}-${Date.now()}`, sender: "user", text: displayLabel },
     ]);
 
     const nextActive = getActiveSteps(nextData);
 
-    // If user was editing an earlier tile, jump to first incomplete or back to review
     if (editingStep) {
       setEditingStep(null);
       const nextIncomplete = nextActive.find((s) => !isStepComplete(s, nextData));
@@ -370,7 +352,7 @@ export function RequestChatStage() {
           {
             id: `updated-${Date.now()}`,
             sender: "castiel",
-            text: "Updated. Everything is filled in — click Find my cleaner when you are ready.",
+            text: "Updated. Everything is saved — click Find my cleaner when ready.",
           },
         ]);
       }
@@ -403,7 +385,7 @@ export function RequestChatStage() {
     askQuestion(step, isStepComplete(step, data));
   };
 
-  const handleLocationSubmit = (e: React.FormEvent) => {
+  const handleLocationSubmit = (e: FormEvent) => {
     e.preventDefault();
     const cleaned = locationDraft.trim();
     if (cleaned.length < 4) {
@@ -423,26 +405,7 @@ export function RequestChatStage() {
     commitAnswer("service", nextData, service);
   };
 
-  const handleScheduleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!dateDraft) {
-      setScheduleError("Choose a date for the visit.");
-      return;
-    }
-    if (!timeDraft) {
-      setScheduleError("Choose a time of day.");
-      return;
-    }
-    setScheduleError(null);
-    const label = `${formatReadableDate(dateDraft)} · ${timeDraft}`;
-    commitAnswer(
-      "schedule",
-      { ...data, date: dateDraft, timeOfDay: timeDraft },
-      label
-    );
-  };
-
-  const handlePhoneSubmit = (e: React.FormEvent) => {
+  const handlePhoneSubmit = (e: FormEvent) => {
     e.preventDefault();
     const check = validatePhoneNumber(phoneDraft);
     if (!check.valid) {
@@ -454,9 +417,37 @@ export function RequestChatStage() {
     commitAnswer("phone", { ...data, phone: trimmed }, trimmed);
   };
 
+  const handleAuthConfirm = (e: FormEvent) => {
+    e.preventDefault();
+    if (authEmail.trim().length < 5 || !authEmail.includes("@")) {
+      setAuthError("Enter a valid email address to continue.");
+      return;
+    }
+    setAuthError(null);
+    setAuthModalOpen(false);
+    setStagePhase("confirmed");
+    pushActivityEvent({
+      kind: "confirmed",
+      title: "Booking confirmed",
+      detail: `Confirmed preferences unlocked for ${data.location}.`,
+    });
+  };
+
+  const handleSavePreferences = (e: FormEvent) => {
+    e.preventDefault();
+    saveRequest(data);
+    setPrefSaved(true);
+    pushActivityEvent({
+      kind: "confirmed",
+      title: "Schedule saved",
+      detail: `${data.service || "Home clean"} scheduled for ${data.location}.`,
+    });
+  };
+
   const handleStartOver = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
+    if (countdownRef.current) window.clearInterval(countdownRef.current);
     clearSavedRequest();
     const blank: CleaningRequestData = {
       location: "",
@@ -464,29 +455,26 @@ export function RequestChatStage() {
       bedrooms: "",
       service: "",
       frequency: "",
+      phone: "",
       date: "",
       timeOfDay: "",
-      contactMethod: "",
-      phone: "",
+      contactMethod: "WhatsApp",
+      accessNotes: "",
     };
     setData(blank);
     setMessages([]);
     setStagePhase("chat");
     setMatchResult(null);
-    setModalOpen(false);
+    setAuthModalOpen(false);
     setEditingStep(null);
-    setAuthPlaceholderNotice(null);
     setLocationDraft("");
-    setDateDraft(getTodayIso());
-    setTimeDraft("");
     setPhoneDraft("");
     setLocationError(null);
-    setScheduleError(null);
     setPhoneError(null);
+    setPrefSaved(false);
     askQuestion("location", false);
   };
 
-  // Summary tiles (always show Frequency tile cleanly, greyed as One-off if not recurring)
   const tiles: Array<{
     step: StepId;
     label: string;
@@ -497,20 +485,20 @@ export function RequestChatStage() {
     {
       step: "location",
       label: "Location",
-      value: data.location || "Street and area",
+      value: data.location || "e.g. Oda Road, Akure",
       filled: isStepComplete("location", data),
       editable: isStepComplete("location", data),
     },
     {
       step: "homeType",
-      label: "Home type",
+      label: "Home size",
       value: data.homeType || "Flat, bungalow or duplex",
       filled: isStepComplete("homeType", data),
       editable: isStepComplete("homeType", data),
     },
     {
       step: "bedrooms",
-      label: "Bedrooms",
+      label: "Rooms",
       value: data.bedrooms
         ? data.bedrooms === "1"
           ? "1 bedroom"
@@ -521,17 +509,17 @@ export function RequestChatStage() {
     },
     {
       step: "service",
-      label: "Service",
-      value: data.service || "Type of cleaning",
+      label: "Cleaning type",
+      value: data.service || "Recurring, one-time, deep, or move",
       filled: isStepComplete("service", data),
       editable: isStepComplete("service", data),
     },
     {
       step: "frequency",
-      label: "Frequency",
+      label: "Cadence",
       value:
         data.service === "Recurring home cleaning"
-          ? data.frequency || "Choose schedule"
+          ? data.frequency || "4× or 5× monthly"
           : data.service
           ? "Single visit"
           : "For recurring only",
@@ -544,23 +532,10 @@ export function RequestChatStage() {
         isStepComplete("frequency", data),
     },
     {
-      step: "schedule",
-      label: "Date",
-      value:
-        data.date && data.timeOfDay
-          ? `${formatReadableDate(data.date)} · ${data.timeOfDay}`
-          : "Day and time",
-      filled: isStepComplete("schedule", data),
-      editable: isStepComplete("schedule", data),
-    },
-    {
       step: "phone",
-      label: "Contact",
-      value:
-        data.contactMethod && data.phone
-          ? `${data.contactMethod} · ${data.phone}`
-          : data.contactMethod || "WhatsApp or phone",
-      filled: isStepComplete("contactMethod", data) && isStepComplete("phone", data),
+      label: "Phone / WhatsApp",
+      value: data.phone || "Used only for this booking",
+      filled: isStepComplete("phone", data),
       editable: isStepComplete("phone", data),
     },
   ];
@@ -571,7 +546,6 @@ export function RequestChatStage() {
   return (
     <>
       <div className="relative overflow-hidden rounded-[24px] border border-[#dfe4ec] bg-[#e9eef4] shadow-[0_24px_60px_-28px_rgba(15,22,32,0.24)] lg:h-[620px]">
-        {/* Soft apartment room behind the panels */}
         <img
           src={ROOM_BG}
           alt=""
@@ -581,7 +555,7 @@ export function RequestChatStage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[#f7f8fa]/52"
+          className="pointer-events-none absolute inset-0 bg-[#f7f8fa]/58"
         />
 
         <div className="relative z-10 flex h-full min-h-[560px] flex-col p-3 sm:p-5 lg:min-h-0">
@@ -593,10 +567,9 @@ export function RequestChatStage() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: reducedMotion ? 1 : 0.96 }}
                 transition={{ duration: reducedMotion ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-1 flex-col gap-3 overflow-hidden lg:grid lg:grid-cols-[45%_55%] lg:gap-4"
+                className="flex flex-1 flex-col gap-3 overflow-hidden lg:grid lg:grid-cols-[46%_54%] lg:gap-4"
               >
-                {/* Mobile compact collapsible tile strip above chat */}
-                <div className="rounded-[18px] border border-white/80 bg-white/88 backdrop-blur-xl lg:hidden">
+                <div className="rounded-[18px] border border-white/80 bg-white/90 backdrop-blur-xl lg:hidden">
                   <button
                     type="button"
                     onClick={() => setMobileTilesOpen((prev) => !prev)}
@@ -607,17 +580,13 @@ export function RequestChatStage() {
                       <span className="font-display text-[15px] font-semibold text-[#0f1620]">
                         Your request
                       </span>
-                      <span className="tabular-nums rounded-md bg-[#eef2ff] px-2 py-0.5 text-[12px] font-semibold text-[#2c46d1]">
+                      <span className="tabular-nums text-[12px] font-semibold text-[#2c46d1]">
                         {completedCount}/{activeSteps.length}
                       </span>
                     </div>
                     <span className="flex items-center gap-1 text-[12.5px] font-medium text-[#4a5462]">
                       {mobileTilesOpen ? "Hide" : "Show"}
-                      {mobileTilesOpen ? (
-                        <ChevronUp className="h-4 w-4" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4" />
-                      )}
+                      {mobileTilesOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                     </span>
                   </button>
 
@@ -635,9 +604,7 @@ export function RequestChatStage() {
                               : "cursor-default border-[#e6eaf0] bg-[#f6f7fa]/85 opacity-65"
                           }`}
                         >
-                          <p className="text-[10.5px] font-medium text-[#646e7d]">
-                            {tile.label}
-                          </p>
+                          <p className="text-[11px] font-medium text-[#646e7d]">{tile.label}</p>
                           <p className="mt-0.5 truncate text-[12.5px] font-semibold text-[#0f1620]">
                             {tile.value}
                           </p>
@@ -647,22 +614,19 @@ export function RequestChatStage() {
                   )}
                 </div>
 
-                {/* LEFT PANEL (45%): Messaging app chat from "Castiel" */}
+                {/* Chat column */}
                 <section
                   aria-label="Booking chat with Castiel"
-                  className="flex min-h-[470px] flex-1 flex-col overflow-hidden rounded-[20px] border border-white/85 bg-white/92 shadow-[0_18px_44px_-22px_rgba(15,22,32,0.22)] backdrop-blur-xl lg:min-h-0"
+                  className="flex min-h-[460px] flex-1 flex-col overflow-hidden rounded-[20px] border border-white/85 bg-white/94 shadow-[0_18px_44px_-22px_rgba(15,22,32,0.22)] backdrop-blur-xl lg:min-h-0"
                 >
-                  {/* Chat header */}
                   <div className="flex items-center justify-between border-b border-[#e8ecf2] px-4 py-3 sm:px-5">
                     <div className="flex items-center gap-2.5">
-                      <CastielMark className="h-6 w-6" />
+                      <CastielMark className="h-7 w-7" size={28} />
                       <div>
                         <p className="font-display text-[15px] font-semibold leading-none text-[#0f1620]">
                           Castiel
                         </p>
-                        <p className="mt-0.5 text-[12px] text-[#646e7d]">
-                          Cleaning request
-                        </p>
+                        <p className="mt-0.5 text-[12px] text-[#646e7d]">Cleaning request</p>
                       </div>
                     </div>
 
@@ -670,7 +634,7 @@ export function RequestChatStage() {
                       <button
                         type="button"
                         onClick={handleStartOver}
-                        className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-[#4a5462] transition-colors hover:bg-[#f2f4f8] hover:text-[#0f1620]"
+                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-[#4a5462] transition-colors hover:bg-[#f2f4f8] hover:text-[#0f1620]"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Start over
@@ -678,7 +642,6 @@ export function RequestChatStage() {
                     )}
                   </div>
 
-                  {/* Message thread */}
                   <div
                     ref={chatScrollRef}
                     className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5"
@@ -686,29 +649,17 @@ export function RequestChatStage() {
                   >
                     {messages.map((msg) =>
                       msg.sender === "castiel" ? (
-                        <motion.div
-                          key={msg.id}
-                          initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: reducedMotion ? 0 : 0.22 }}
-                          className="flex justify-start"
-                        >
+                        <div key={msg.id} className="flex justify-start">
                           <div className="max-w-[85%] rounded-2xl rounded-tl-md bg-[#eef0f4] px-3.5 py-2.5 text-[14.5px] leading-snug text-[#0f1620]">
                             {msg.text}
                           </div>
-                        </motion.div>
+                        </div>
                       ) : (
-                        <motion.div
-                          key={msg.id}
-                          initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: reducedMotion ? 0 : 0.22 }}
-                          className="flex justify-end"
-                        >
+                        <div key={msg.id} className="flex justify-end">
                           <div className="max-w-[85%] rounded-2xl rounded-tr-md bg-[#2c46d1] px-3.5 py-2.5 text-[14.5px] leading-snug text-white">
                             {msg.text}
                           </div>
-                        </motion.div>
+                        </div>
                       )
                     )}
 
@@ -729,7 +680,6 @@ export function RequestChatStage() {
                     )}
                   </div>
 
-                  {/* Reply composer — strictly constrained to the active question */}
                   <div className="border-t border-[#e8ecf2] bg-white/95 px-4 py-3.5 sm:px-5">
                     {!typing && currentStep === "location" && (
                       <form onSubmit={handleLocationSubmit} className="space-y-1.5" noValidate>
@@ -737,9 +687,7 @@ export function RequestChatStage() {
                           htmlFor="chat-location-input"
                           className="block text-[12px] font-medium text-[#4a5462]"
                         >
-                          {editingStep === "location"
-                            ? "Edit street and area"
-                            : "Street and area"}
+                          {editingStep === "location" ? "Edit location" : "Location"}
                         </label>
                         <div className="flex items-center gap-2">
                           <input
@@ -750,13 +698,13 @@ export function RequestChatStage() {
                               setLocationDraft(e.target.value);
                               if (locationError) setLocationError(null);
                             }}
-                            placeholder="e.g. 14 Herbert Macaulay Way, Yaba"
+                            placeholder="e.g. Oda Road, Akure"
                             autoComplete="street-address"
                             className="h-11 flex-1 rounded-[10px] border border-[#cfd6e2] bg-[#f7f8fa] px-3.5 text-[14.5px] text-[#0f1620] placeholder:text-[#646e7d] focus:border-[#2c46d1] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c46d1]/25"
                           />
                           <button
                             type="submit"
-                            aria-label="Send address"
+                            aria-label="Send location"
                             className="castiel-btn flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center"
                           >
                             <ArrowUp className="h-4.5 w-4.5 stroke-[2.4]" />
@@ -771,7 +719,7 @@ export function RequestChatStage() {
                     )}
 
                     {!typing && currentStep === "homeType" && (
-                      <div className="flex flex-wrap gap-2" role="group" aria-label="Home type options">
+                      <div className="flex flex-wrap gap-2" role="group" aria-label="Apartment size">
                         {HOME_TYPES.map((opt) => (
                           <button
                             key={opt}
@@ -792,7 +740,7 @@ export function RequestChatStage() {
                     )}
 
                     {!typing && currentStep === "bedrooms" && (
-                      <div className="flex flex-wrap gap-2" role="group" aria-label="Bedroom count options">
+                      <div className="flex flex-wrap gap-2" role="group" aria-label="Number of rooms">
                         {BEDROOMS.map((opt) => (
                           <button
                             key={opt}
@@ -817,7 +765,7 @@ export function RequestChatStage() {
                     )}
 
                     {!typing && currentStep === "service" && (
-                      <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Cleaning service options">
+                      <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Cleaning type">
                         {SERVICES.map((opt) => (
                           <button
                             key={opt}
@@ -836,7 +784,7 @@ export function RequestChatStage() {
                     )}
 
                     {!typing && currentStep === "frequency" && (
-                      <div className="flex flex-wrap gap-2" role="group" aria-label="Cleaning frequency options">
+                      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Recurring cadence">
                         {FREQUENCIES.map((opt) => (
                           <button
                             key={opt}
@@ -844,94 +792,8 @@ export function RequestChatStage() {
                             onClick={() =>
                               commitAnswer("frequency", { ...data, frequency: opt }, opt)
                             }
-                            className={`min-h-[44px] cursor-pointer rounded-[10px] border px-4 py-2 text-[14px] font-medium transition-colors ${
+                            className={`min-h-[44px] cursor-pointer rounded-[10px] border px-3.5 py-2 text-[13.5px] font-medium transition-colors ${
                               data.frequency === opt
-                                ? "border-[#2c46d1] bg-[#eef2ff] text-[#2c46d1]"
-                                : "border-[#dfe4ec] bg-white text-[#0f1620] hover:border-[#2c46d1]/50 hover:bg-[#f4f7ff]"
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {!typing && currentStep === "schedule" && (
-                      <form onSubmit={handleScheduleSubmit} className="space-y-2.5" noValidate>
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          <div>
-                            <label
-                              htmlFor="chat-date-input"
-                              className="mb-1 block text-[11.5px] font-medium text-[#4a5462]"
-                            >
-                              Preferred date
-                            </label>
-                            <input
-                              id="chat-date-input"
-                              type="date"
-                              min={getTodayIso()}
-                              value={dateDraft}
-                              onChange={(e) => {
-                                setDateDraft(e.target.value);
-                                if (scheduleError) setScheduleError(null);
-                              }}
-                              className="h-11 w-full rounded-[10px] border border-[#cfd6e2] bg-[#f7f8fa] px-3 text-[14px] text-[#0f1620] focus:border-[#2c46d1] focus:bg-white focus:outline-none"
-                            />
-                          </div>
-                          <div>
-                            <span className="mb-1 block text-[11.5px] font-medium text-[#4a5462]">
-                              Time of day
-                            </span>
-                            <div className="flex flex-wrap gap-1.5">
-                              {TIMES_OF_DAY.map((t) => (
-                                <button
-                                  key={t}
-                                  type="button"
-                                  onClick={() => {
-                                    setTimeDraft(t);
-                                    if (scheduleError) setScheduleError(null);
-                                  }}
-                                  className={`min-h-[38px] flex-1 cursor-pointer rounded-[8px] border px-2.5 py-1 text-[12px] font-medium whitespace-nowrap transition-colors ${
-                                    timeDraft === t
-                                      ? "border-[#2c46d1] bg-[#eef2ff] text-[#2c46d1]"
-                                      : "border-[#dfe4ec] bg-white text-[#0f1620] hover:bg-[#f4f7ff]"
-                                  }`}
-                                >
-                                  {t.split(" ")[0]}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                        {scheduleError && (
-                          <p className="text-[12.5px] font-medium text-[#b42318]">
-                            {scheduleError}
-                          </p>
-                        )}
-                        <button
-                          type="submit"
-                          className="castiel-btn min-h-[44px] w-full cursor-pointer px-4 py-2 text-[14px] font-medium"
-                        >
-                          Continue
-                        </button>
-                      </form>
-                    )}
-
-                    {!typing && currentStep === "contactMethod" && (
-                      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Contact method options">
-                        {CONTACT_METHODS.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() =>
-                              commitAnswer(
-                                "contactMethod",
-                                { ...data, contactMethod: opt },
-                                opt
-                              )
-                            }
-                            className={`min-h-[44px] cursor-pointer rounded-[10px] border px-4 py-2 text-[14px] font-medium transition-colors ${
-                              data.contactMethod === opt
                                 ? "border-[#2c46d1] bg-[#eef2ff] text-[#2c46d1]"
                                 : "border-[#dfe4ec] bg-white text-[#0f1620] hover:border-[#2c46d1]/50 hover:bg-[#f4f7ff]"
                             }`}
@@ -949,9 +811,9 @@ export function RequestChatStage() {
                             htmlFor="chat-phone-input"
                             className="text-[12px] font-medium text-[#0f1620]"
                           >
-                            Phone number
+                            Phone / WhatsApp
                           </label>
-                          <span className="text-[11.5px] text-[#4a5462]">
+                          <span className="text-[12px] text-[#4a5462]">
                             Used only for this booking.
                           </span>
                         </div>
@@ -997,10 +859,10 @@ export function RequestChatStage() {
                   </div>
                 </section>
 
-                {/* RIGHT PANEL (55%): Live "Your request" dashboard (desktop) */}
+                {/* Live summary tiles column */}
                 <section
                   aria-label="Your request summary"
-                  className="hidden flex-col overflow-hidden rounded-[20px] border border-white/85 bg-white/86 p-6 shadow-[0_18px_44px_-22px_rgba(15,22,32,0.18)] backdrop-blur-xl lg:flex"
+                  className="hidden flex-col overflow-hidden rounded-[20px] border border-white/85 bg-white/88 p-6 shadow-[0_18px_44px_-22px_rgba(15,22,32,0.18)] backdrop-blur-xl lg:flex"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -1008,15 +870,14 @@ export function RequestChatStage() {
                         Your request
                       </h2>
                       <p className="mt-1 text-[13.5px] text-[#4a5462]">
-                        Click any filled tile to edit your answer.
+                        Click any filled tile to update your answer.
                       </p>
                     </div>
-                    <span className="tabular-nums rounded-lg bg-[#eef2ff] px-3 py-1 text-[13px] font-semibold text-[#2c46d1]">
+                    <span className="tabular-nums text-[13px] font-semibold text-[#2c46d1]">
                       {completedCount} of {activeSteps.length}
                     </span>
                   </div>
 
-                  {/* Slim progress bar */}
                   <div
                     className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#e3e7ee]"
                     role="progressbar"
@@ -1025,17 +886,14 @@ export function RequestChatStage() {
                     aria-valuenow={progressPct}
                     aria-label="Request completion"
                   >
-                    <motion.div
-                      className="h-full rounded-full bg-[#2c46d1]"
-                      initial={false}
-                      animate={{ width: `${progressPct}%` }}
-                      transition={{ duration: reducedMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    <div
+                      className="h-full rounded-full bg-[#2c46d1] transition-[width] duration-300"
+                      style={{ width: `${progressPct}%` }}
                     />
                   </div>
 
-                  {/* Dashboard of live request tiles */}
                   <div className="mt-5 grid flex-1 grid-cols-2 content-start gap-3">
-                    {tiles.map((tile, idx) => {
+                    {tiles.map((tile) => {
                       const isWide = tile.step === "location" || tile.step === "phone";
                       return (
                         <button
@@ -1043,12 +901,12 @@ export function RequestChatStage() {
                           type="button"
                           disabled={!tile.editable}
                           onClick={() => handleTileClick(tile.step)}
-                          className={`group relative rounded-[16px] border p-4 text-left transition-all duration-200 ${
+                          className={`group relative rounded-[16px] border p-4 text-left transition-colors ${
                             isWide ? "col-span-2" : ""
                           } ${
                             tile.filled
-                              ? "cursor-pointer border-[#d5defc] bg-white shadow-[0_8px_22px_-16px_rgba(44,70,209,0.28)] hover:border-[#2c46d1]/55"
-                              : "cursor-default border-[#e3e7ee] bg-[#f7f8fa]/70 opacity-60"
+                              ? "cursor-pointer border-[#d5defc] bg-white hover:border-[#2c46d1]/60"
+                              : "cursor-default border-[#e3e7ee] bg-[#f7f8fa]/75 opacity-65"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -1056,27 +914,13 @@ export function RequestChatStage() {
                               {tile.label}
                             </span>
                             {tile.editable ? (
-                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#646e7d] transition-colors group-hover:bg-[#eef2ff] group-hover:text-[#2c46d1]">
-                                <Pencil className="h-3.5 w-3.5" />
-                              </span>
+                              <Pencil className="h-3.5 w-3.5 text-[#646e7d] group-hover:text-[#2c46d1]" />
                             ) : tile.filled ? (
                               <Check className="h-3.5 w-3.5 text-[#2c46d1]" />
                             ) : null}
                           </div>
 
-                          <motion.p
-                            key={`${tile.step}-${tile.value}`}
-                            initial={
-                              tile.filled && !reducedMotion
-                                ? { opacity: 0, x: -10, y: 4 }
-                                : false
-                            }
-                            animate={{ opacity: 1, x: 0, y: 0 }}
-                            transition={{
-                              duration: reducedMotion ? 0 : 0.28,
-                              ease: [0.16, 1, 0.3, 1],
-                              delay: idx * 0.01,
-                            }}
+                          <p
                             className={`mt-1.5 truncate text-[15px] leading-snug ${
                               tile.filled
                                 ? "font-semibold text-[#0f1620]"
@@ -1084,53 +928,49 @@ export function RequestChatStage() {
                             }`}
                           >
                             {tile.value}
-                          </motion.p>
+                          </p>
                         </button>
                       );
                     })}
                   </div>
                 </section>
               </motion.div>
-            ) : (
-              /* Collapsed single centred matching card */
+            ) : stagePhase === "matching" || stagePhase === "done" ? (
               <motion.div
                 key="matching-card"
-                initial={{ opacity: 0, scale: reducedMotion ? 1 : 0.94, y: reducedMotion ? 0 : 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: reducedMotion ? 1 : 0.96 }}
-                transition={{ duration: reducedMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: reducedMotion ? 1 : 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }}
                 className="flex flex-1 items-center justify-center p-2"
               >
-                <div className="w-full max-w-[460px] rounded-[24px] border border-white/90 bg-white/95 p-7 shadow-[0_24px_60px_-20px_rgba(15,22,32,0.28)] backdrop-blur-xl sm:p-8">
+                <div className="w-full max-w-[460px] rounded-[24px] border border-white/90 bg-white/96 p-7 shadow-[0_24px_60px_-20px_rgba(15,22,32,0.28)] sm:p-8">
                   <div className="flex items-center gap-3">
-                    <CastielMark className="h-7 w-7" />
+                    <CastielMark className="h-8 w-8" size={32} />
                     <div>
                       <h2 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[#0f1620]">
                         {stagePhase === "done"
                           ? matchResult?.status === "matched"
                             ? "Cleaner found"
                             : "Still searching"
-                          : "Matching your home"}
+                          : "Finding a cleaner"}
                       </h2>
                       <p className="mt-0.5 text-[13.5px] text-[#4a5462]">
                         {stagePhase === "done"
-                          ? "Your request details are saved."
-                          : "Thank you. Give us a moment."}
+                          ? "Log in or sign up to confirm your booking."
+                          : `About ${matchSecondsLeft}s remaining · no cleaner details shown yet`}
                       </p>
                     </div>
                   </div>
 
                   <ol className="mt-6 space-y-3">
                     {MATCH_STEPS.map((label, idx) => {
-                      const finished =
-                        stagePhase === "done" || idx < matchStepIdx;
-                      const active =
-                        stagePhase === "matching" && idx === matchStepIdx;
-
+                      const finished = stagePhase === "done" || idx < matchStepIdx;
+                      const active = stagePhase === "matching" && idx === matchStepIdx;
                       return (
                         <li
                           key={label}
-                          className={`flex items-center gap-3.5 rounded-xl border px-4 py-3 text-[14.5px] transition-colors ${
+                          className={`flex items-center gap-3.5 rounded-xl border px-4 py-3 text-[14.5px] ${
                             finished
                               ? "border-[#d5defc] bg-[#f4f7ff] text-[#0f1620]"
                               : active
@@ -1161,10 +1001,10 @@ export function RequestChatStage() {
                     <div className="mt-6 flex flex-wrap gap-2.5">
                       <button
                         type="button"
-                        onClick={() => setModalOpen(true)}
+                        onClick={() => setAuthModalOpen(true)}
                         className="castiel-btn min-h-[44px] flex-1 cursor-pointer px-4 py-2 text-[14px] font-medium"
                       >
-                        View update
+                        Continue to confirm
                       </button>
                       <button
                         type="button"
@@ -1177,119 +1017,222 @@ export function RequestChatStage() {
                   )}
                 </div>
               </motion.div>
+            ) : (
+              /* Post-auth step: remaining preferences & pricing note shown only after confirmation */
+              <motion.div
+                key="confirmed-prefs"
+                initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.28 }}
+                className="flex flex-1 items-center justify-center overflow-y-auto p-2"
+              >
+                <form
+                  onSubmit={handleSavePreferences}
+                  className="w-full max-w-[540px] rounded-[24px] border border-white/90 bg-white/96 p-6 shadow-[0_24px_60px_-20px_rgba(15,22,32,0.28)] sm:p-8"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[#0f1620]">
+                        Booking confirmed — finish preferences
+                      </h2>
+                      <p className="mt-1 text-[14px] text-[#4a5462]">
+                        {data.location} · {data.homeType} · {data.bedrooms} bedrooms · {data.service}
+                        {data.frequency ? ` (${data.frequency})` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="pref-date" className="mb-1.5 block text-[13px] font-medium text-[#0f1620]">
+                        Preferred start date
+                      </label>
+                      <input
+                        id="pref-date"
+                        type="date"
+                        min={getTodayIso()}
+                        value={data.date}
+                        onChange={(e) => setData((prev) => ({ ...prev, date: e.target.value }))}
+                        className="min-h-[44px] w-full rounded-[9px] border border-[#cfd6e2] bg-white px-3 text-[14px] text-[#0f1620] focus:border-[#2c46d1] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="pref-contact" className="mb-1.5 block text-[13px] font-medium text-[#0f1620]">
+                        Preferred update channel
+                      </label>
+                      <select
+                        id="pref-contact"
+                        value={data.contactMethod || "WhatsApp"}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            contactMethod: e.target.value as ContactMethodOption,
+                          }))
+                        }
+                        className="min-h-[44px] w-full rounded-[9px] border border-[#cfd6e2] bg-white px-3 text-[14px] text-[#0f1620] focus:border-[#2c46d1] focus:outline-none"
+                      >
+                        {CONTACT_METHODS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <span className="mb-1.5 block text-[13px] font-medium text-[#0f1620]">
+                      Preferred arrival window
+                    </span>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {TIMES_OF_DAY.map((slot) => (
+                        <button
+                          key={slot}
+                          type="button"
+                          onClick={() => setData((prev) => ({ ...prev, timeOfDay: slot }))}
+                          className={`min-h-[44px] cursor-pointer rounded-[9px] border px-3 py-2 text-[12.5px] font-medium ${
+                            data.timeOfDay === slot
+                              ? "border-[#2c46d1] bg-[#eef2ff] text-[#2c46d1]"
+                              : "border-[#dfe4ec] bg-white text-[#0f1620] hover:bg-[#f4f7ff]"
+                          }`}
+                        >
+                          {slot.split(" ")[0]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <label htmlFor="pref-notes" className="mb-1.5 block text-[13px] font-medium text-[#0f1620]">
+                      Access or cleaning notes
+                    </label>
+                    <input
+                      id="pref-notes"
+                      type="text"
+                      value={data.accessNotes}
+                      onChange={(e) => setData((prev) => ({ ...prev, accessNotes: e.target.value }))}
+                      placeholder="Gate instructions or focus rooms"
+                      className="min-h-[44px] w-full rounded-[9px] border border-[#cfd6e2] bg-white px-3.5 text-[14px] text-[#0f1620] placeholder:text-[#646e7d] focus:border-[#2c46d1] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="mt-4 rounded-xl bg-[#f4f6fa] px-4 py-3 text-[13px] text-[#4a5462]">
+                    Final pricing is shared directly via {data.contactMethod || "WhatsApp"} once your cleaner assignment and visit window are locked in.
+                  </div>
+
+                  {prefSaved && (
+                    <p className="mt-3 flex items-center gap-2 text-[13.5px] font-medium text-[#15803d]">
+                      <Check className="h-4 w-4 stroke-[2.5]" />
+                      Preferences saved for {data.date ? formatReadableDate(data.date) : "your visit"}.
+                    </p>
+                  )}
+
+                  <div className="mt-5 flex flex-wrap gap-2.5">
+                    <button
+                      type="submit"
+                      className="castiel-btn min-h-[44px] flex-1 cursor-pointer px-5 py-2 text-[14.5px] font-medium"
+                    >
+                      Save preferences
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStartOver}
+                      className="min-h-[44px] cursor-pointer rounded-[9px] border border-[#dfe4ec] bg-white px-4 py-2 text-[14px] font-medium text-[#0f1620] hover:bg-[#eef0f3]"
+                    >
+                      New request
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
 
-      {/* Match result pop-up dialog */}
-      {modalOpen && matchResult && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="match-modal-title"
-          onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f1620]/50 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[440px] rounded-[24px] border border-[#e6e9ef] bg-white p-7 shadow-[0_28px_72px_-20px_rgba(15,22,32,0.42)] sm:p-8"
-          >
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              aria-label="Close dialog"
-              className="absolute top-4 right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[#4a5462] hover:bg-[#f2f4f8] hover:text-[#0f1620]"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef2ff] text-[#2c46d1]">
-              <CastielMark className="h-6 w-6" />
-            </div>
-
-            {matchResult.status === "matched" ? (
-              <>
-                <h2
-                  id="match-modal-title"
-                  className="font-display mt-5 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[#0f1620]"
-                >
-                  We have found you a cleaner.
-                </h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#4a5462]">
-                  Log in to confirm your booking. Your request details are saved
-                  so nothing gets lost.
-                </p>
-
-                <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAuthPlaceholderNotice(
-                        "Login pages are coming next. Your answers are saved locally."
-                      )
-                    }
-                    className="castiel-btn min-h-[46px] flex-1 cursor-pointer px-5 py-2.5 text-[14.5px] font-medium"
-                  >
-                    Log in
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAuthPlaceholderNotice(
-                        "Account creation is coming next. Your answers are saved locally."
-                      )
-                    }
-                    className="min-h-[46px] flex-1 cursor-pointer rounded-[9px] border border-[#dfe4ec] bg-white px-5 py-2.5 text-[14.5px] font-medium text-[#0f1620] transition-colors hover:bg-[#eef0f3]"
-                  >
-                    Create account
-                  </button>
-                </div>
-
-                {authPlaceholderNotice && (
-                  <p className="mt-4 rounded-xl bg-[#f4f6fa] px-3.5 py-2.5 text-[13px] leading-snug text-[#4a5462]">
-                    {authPlaceholderNotice}
-                  </p>
-                )}
-              </>
-            ) : (
-              <>
-                <h2
-                  id="match-modal-title"
-                  className="font-display mt-5 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[#0f1620]"
-                >
-                  We are still looking.
-                </h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#4a5462]">
-                  {matchResult.channel === "WhatsApp"
-                    ? "We will reach you on WhatsApp."
-                    : "We will reach you by phone."}
-                </p>
-
-                <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalOpen(false);
-                      setStagePhase("chat");
-                    }}
-                    className="castiel-btn min-h-[46px] flex-1 cursor-pointer px-5 py-2.5 text-[14.5px] font-medium"
-                  >
-                    Edit request
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModalOpen(false)}
-                    className="min-h-[46px] flex-1 cursor-pointer rounded-[9px] border border-[#dfe4ec] bg-white px-5 py-2.5 text-[14.5px] font-medium text-[#0f1620] transition-colors hover:bg-[#eef0f3]"
-                  >
-                    Close
-                  </button>
-                </div>
-              </>
-            )}
+      {/* Radix Dialog Auth Gate Overlay */}
+      <Dialog open={authModalOpen} onOpenChange={setAuthModalOpen}>
+        <DialogContent>
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef2ff]">
+            <CastielMark className="h-7 w-7" size={28} />
           </div>
-        </div>
-      )}
+
+          {matchResult?.status === "still_looking" ? (
+            <>
+              <DialogTitle className="mt-4">We are still searching nearby.</DialogTitle>
+              <DialogDescription>
+                Your details are saved and we will reach you on {matchResult.channel}.
+              </DialogDescription>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="castiel-btn mt-6 min-h-[46px] w-full cursor-pointer px-5 py-2.5 text-[14.5px] font-medium"
+              >
+                Close
+              </button>
+            </>
+          ) : (
+            <>
+              <DialogTitle className="mt-4">We have found you a cleaner.</DialogTitle>
+              <DialogDescription>
+                Log in or sign up to confirm your booking. All your answers are saved across login.
+              </DialogDescription>
+
+              <div className="mt-5 grid grid-cols-2 gap-1 rounded-[10px] bg-[#eef0f3] p-1">
+                <button
+                  type="button"
+                  onClick={() => setAuthMode("login")}
+                  className={`min-h-[40px] cursor-pointer rounded-[7px] text-[13.5px] font-medium transition-colors ${
+                    authMode === "login" ? "bg-white text-[#0f1620] shadow-xs" : "text-[#4a5462]"
+                  }`}
+                >
+                  Log in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode("signup")}
+                  className={`min-h-[40px] cursor-pointer rounded-[7px] text-[13.5px] font-medium transition-colors ${
+                    authMode === "signup" ? "bg-white text-[#0f1620] shadow-xs" : "text-[#4a5462]"
+                  }`}
+                >
+                  Sign up
+                </button>
+              </div>
+
+              <form onSubmit={handleAuthConfirm} className="mt-4 space-y-3" noValidate>
+                <div>
+                  <label htmlFor="auth-email" className="mb-1 block text-[13px] font-medium text-[#0f1620]">
+                    Email address
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    value={authEmail}
+                    onChange={(e) => {
+                      setAuthEmail(e.target.value);
+                      if (authError) setAuthError(null);
+                    }}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    className="min-h-[44px] w-full rounded-[9px] border border-[#cfd6e2] bg-white px-3.5 text-[14.5px] text-[#0f1620] placeholder:text-[#646e7d] focus:border-[#2c46d1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c46d1]/25"
+                  />
+                  {authError && (
+                    <p className="mt-1.5 text-[12.5px] font-medium text-[#b42318]">
+                      {authError}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  className="castiel-btn min-h-[46px] w-full cursor-pointer px-5 py-2.5 text-[14.5px] font-medium"
+                >
+                  {authMode === "login" ? "Log in & confirm booking" : "Sign up & confirm booking"}
+                </button>
+              </form>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

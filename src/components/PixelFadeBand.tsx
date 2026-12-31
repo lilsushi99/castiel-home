@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 
-const BLUES = [
-  "#3d57e3",
-  "#526bf4",
-  "#6e86f7",
-  "#8da6fb",
-  "#b4c6fc",
-  "#d5defc",
-  "#e6ecff",
+// Soft periwinkle / ice-blue mosaic palette matching image_efa818.png
+const SOFT_BLUES = [
+  "#c6d2fb",
+  "#d2dcfe",
+  "#dce5fe",
+  "#e5ebff",
+  "#edf1ff",
+  "#f3f5ff",
 ];
 
 function seededNoise(row: number, col: number): number {
@@ -16,12 +16,12 @@ function seededNoise(row: number, col: number): number {
 }
 
 /**
- * Top band of square pixel blocks in soft brand blues, dense at the top edge
- * and dissolving irregularly downwards into #f7f8fa (matching pixels-ref.jpeg).
+ * Soft stepped mosaic band in muted periwinkle tints dissolving gently
+ * downward into #f7f8fa above the Find a cleaner heading.
  */
 export function PixelFadeBand() {
-  const cols = 38;
-  const rows = 9;
+  const cols = 32;
+  const rows = 5;
 
   const blocks = useMemo(() => {
     const list: Array<{
@@ -35,30 +35,30 @@ export function PixelFadeBand() {
     }> = [];
 
     for (let r = 0; r < rows; r++) {
-      // Density drops rapidly downward so top rows feel solid and bottom scatters cleanly
       const progress = r / (rows - 1);
-      const keepProb = Math.pow(1 - progress, 1.55) * 0.96 + (r === 0 ? 0.04 : 0);
+      // Stepped checkerboard-like sparse fade, lighter on each row downward
+      const keepProb = Math.max(0.14, (1 - progress * 0.82) * 0.82);
 
       for (let c = 0; c < cols; c++) {
         const rand = seededNoise(r, c);
         if (rand > keepProb) continue;
 
         const colorRand = seededNoise(r + 17, c + 31);
-        // Stronger brand blues near top, lighter ice blues as they dissolve down
         const paletteBias = Math.min(
-          BLUES.length - 1,
-          Math.floor(progress * 4.5 + colorRand * 2.8)
+          SOFT_BLUES.length - 1,
+          Math.floor(progress * 3.2 + colorRand * 2.8)
         );
-        const pulse = rand < 0.09 && r >= 1 && r <= 6;
+        // Subtle calm shimmer on a small subset of tiles
+        const pulse = rand < 0.08 && r >= 1 && r <= 3;
 
         list.push({
           key: `${r}-${c}`,
           row: r,
           col: c,
-          color: BLUES[paletteBias],
-          opacity: r === 0 ? 0.95 : Math.max(0.28, 1 - progress * 0.65 - colorRand * 0.14),
+          color: SOFT_BLUES[paletteBias],
+          opacity: Math.max(0.28, 0.92 - progress * 0.56 - colorRand * 0.14),
           pulse,
-          delay: `${(seededNoise(r + 5, c + 9) * 4.2).toFixed(2)}s`,
+          delay: `${(seededNoise(r + 5, c + 9) * 4.5).toFixed(2)}s`,
         });
       }
     }
@@ -68,7 +68,7 @@ export function PixelFadeBand() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[196px] overflow-hidden sm:h-[238px]"
+      className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[156px] overflow-hidden sm:h-[196px]"
     >
       <div
         className="grid h-full w-full"
@@ -91,8 +91,8 @@ export function PixelFadeBand() {
           />
         ))}
       </div>
-      {/* Soft fade edge into #f7f8fa page background */}
-      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#f7f8fa] via-[#f7f8fa]/55 to-transparent" />
+      {/* Soft fade edge seamlessly meeting #f7f8fa */}
+      <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#f7f8fa] via-[#f7f8fa]/60 to-transparent" />
     </div>
   );
 }

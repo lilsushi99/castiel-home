@@ -41,9 +41,9 @@ function RecurringVisual() {
   return (
     <div className="mx-auto w-full max-w-[360px] rounded-2xl border border-[#dfe4ec] bg-white p-5 shadow-[0_18px_36px_-20px_rgba(15,22,32,0.22)]">
       <div className="flex items-center justify-between text-[13px]">
-        <span className="font-semibold text-[#0f1620]">Weekly schedule</span>
-        <span className="rounded-md bg-[#eef3ff] px-2.5 py-1 text-[12px] font-medium text-[#2c46d1]">
-          Repeats Tue &amp; Fri
+        <span className="font-semibold text-[#0f1620]">Monthly schedule</span>
+        <span className="text-[12px] font-medium text-[#2c46d1]">
+          4× or 5× monthly
         </span>
       </div>
       <div className="mt-4 grid grid-cols-7 gap-2 text-center text-[11px] font-medium text-[#646e7d]">

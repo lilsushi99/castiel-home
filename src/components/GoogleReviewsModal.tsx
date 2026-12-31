@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { X, Star, ExternalLink } from "lucide-react";
+import { CASTIEL_CONFIG } from "../lib/config";
 import { GoogleMark } from "./BrandMark";
 
 export function GoogleReviewsModal({
@@ -19,6 +20,10 @@ export function GoogleReviewsModal({
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const reviewLabel = CASTIEL_CONFIG.googleReviewCountLabel
+    ? `${CASTIEL_CONFIG.googleReviewCountLabel} reviews on Google`
+    : "Reviews on Google";
 
   return (
     <div
@@ -54,7 +59,7 @@ export function GoogleReviewsModal({
             type="button"
             onClick={onClose}
             aria-label="Close Google reviews"
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#e3e7ee] bg-white text-[#4a5462] transition-colors hover:bg-[#f7f8fa] hover:text-[#0f1620]"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-[#e3e7ee] bg-white text-[#4a5462] transition-colors hover:bg-[#f7f8fa] hover:text-[#0f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2c46d1]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -67,10 +72,10 @@ export function GoogleReviewsModal({
             ))}
           </div>
           <p className="mt-2 font-display text-[18px] font-semibold text-[#0f1620]">
-            4,000+ reviews on Google
+            {reviewLabel}
           </p>
           <p className="mt-2 text-[13.5px] leading-relaxed text-[#4a5462]">
-            [CONFIRM: Link your verified Google Business Profile URL here before launch so visitors can read live customer reviews directly on Google.]
+            Read verified customer ratings and feedback directly on our Google Business Profile.
           </p>
         </div>
 

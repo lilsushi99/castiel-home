@@ -1,31 +1,45 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, MousePointer2 } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, MousePointer2, User } from "lucide-react";
 import { SectionHeader } from "./SectionHeader";
 
 const GRASS_RELAX_IMAGE = "/src/assets/images/castiel_grass_relax_1798679346530.jpg";
 
-const LOOP_MS = 12200;
+const LOOP_MS = 12800;
 
-interface CleanerSample {
+interface CleanerEntry {
   name: string;
   area: string;
   photo: string;
 }
 
-// Before launch: replace these sample cleaner photos, names, and locations with
-// real vetted cleaners who have given written consent to appear on Castiel.
-const CLEANER_REEL: CleanerSample[] = [
-  { name: "Sarah", area: "Yaba", photo: "/src/assets/images/cleaner_sarah.jpg" },
-  { name: "James", area: "Lekki", photo: "/src/assets/images/cleaner_james.jpg" },
+const CLEANER_REEL: CleanerEntry[] = [
   { name: "Mary", area: "Ikeja", photo: "/src/assets/images/cleaner_mary.jpg" },
-  { name: "Matthew", area: "Surulere", photo: "/src/assets/images/cleaner_matthew.jpg" },
+  { name: "James", area: "Lekki", photo: "/src/assets/images/cleaner_james.jpg" },
+  { name: "Titi", area: "Oda Road, Akure", photo: "/src/assets/images/castiel_cleaner_portrait_one_1798725617591.jpg" },
+  { name: "Lola", area: "Yaba", photo: "/src/assets/images/cleaner_sarah.jpg" },
+  { name: "Dominion", area: "Surulere", photo: "/src/assets/images/cleaner_matthew.jpg" },
+  { name: "Tammy", area: "Alagbado", photo: "/src/assets/images/castiel_cleaner_portrait_three_1798725617695.jpg" },
 ];
 
-const FORM_FIELDS = [
-  { label: "Name", value: "Tunde Bello", start: 0.2, end: 0.9 },
-  { label: "Area", value: "Alagbado, Lagos", start: 0.95, end: 1.6 },
-  { label: "Apartment size", value: "2-bedroom flat", start: 1.65, end: 2.25 },
-  { label: "Date", value: "Saturday, 9:00 AM", start: 2.3, end: 2.9 },
+const FORM_PRESETS = [
+  [
+    { label: "Location", value: "Oda Road, Akure", start: 0.2, end: 0.9 },
+    { label: "Home size", value: "2-bedroom flat", start: 0.95, end: 1.6 },
+    { label: "Plan", value: "4× monthly recurring", start: 1.65, end: 2.25 },
+    { label: "Phone", value: "0803 142 8890", start: 2.3, end: 2.9 },
+  ],
+  [
+    { label: "Location", value: "Ikeja GRA, Lagos", start: 0.2, end: 0.9 },
+    { label: "Home size", value: "3-bedroom duplex", start: 0.95, end: 1.6 },
+    { label: "Plan", value: "5× monthly recurring", start: 1.65, end: 2.25 },
+    { label: "Phone", value: "0812 550 2410", start: 2.3, end: 2.9 },
+  ],
+  [
+    { label: "Location", value: "Yaba, Lagos", start: 0.2, end: 0.9 },
+    { label: "Home size", value: "1-bedroom flat", start: 0.95, end: 1.6 },
+    { label: "Plan", value: "Deep cleaning", start: 1.65, end: 2.25 },
+    { label: "Phone", value: "0706 490 1123", start: 2.3, end: 2.9 },
+  ],
 ];
 
 function clamp01(n: number) {
@@ -39,71 +53,11 @@ function easeInOutQuad(t: number) {
 
 function easeOutBack(t: number) {
   const c = clamp01(t);
-  const c1 = 1.2;
+  const c1 = 1.15;
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
 }
 
-/**
- * Clean messenger bird silhouette carrying a tiny envelope as it flies from Card 1 to Card 2.
- */
-function MessengerBird({ flapFrame }: { flapFrame: number }) {
-  const wingPath =
-    flapFrame === 0
-      ? "M24 22 C16 6 26 2 34 15 Z"
-      : flapFrame === 1
-      ? "M24 22 C14 14 21 9 33 19 Z"
-      : "M24 24 C14 28 20 35 32 23 Z";
-
-  return (
-    <svg
-      viewBox="0 0 56 44"
-      className="h-10 w-12 drop-shadow-[0_6px_14px_rgba(15,22,32,0.28)]"
-      aria-hidden="true"
-    >
-      <path
-        d="M8 26 C14 18 27 16 37 19 C41 20 44 17 47 16 C48 19 46 22 43 23 C40 31 28 34 16 31 C12 30 9 32 6 33 C7 30 7 28 8 26 Z"
-        fill="#ffffff"
-        stroke="#0f1620"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d={wingPath}
-        fill="#d5defc"
-        stroke="#0f1620"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <circle cx="40.5" cy="20" r="1.4" fill="#0f1620" />
-      <g transform="translate(36, 26)">
-        <rect
-          x="0"
-          y="0"
-          width="14"
-          height="10"
-          rx="1.8"
-          fill="#ffffff"
-          stroke="#5258f2"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M1 1.5 L7 6 L13 1.5"
-          fill="none"
-          stroke="#5258f2"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
-    </svg>
-  );
-}
-
-/**
- * Computes vertical offset and subtle motion blur for one row of the zoomed slot screen.
- * Each row stops sequentially from top to bottom on the target cleaner index.
- */
 function computeRowReel(
   t: number,
   startSec: number,
@@ -127,7 +81,7 @@ function computeRowReel(
   }
   if (t >= stopSec) {
     const bt = clamp01((t - stopSec) / 0.24);
-    const bounce = Math.sin(bt * Math.PI) * 4;
+    const bounce = Math.sin(bt * Math.PI) * 3.5;
     return { offset: endOffset + bounce, blur: 0, locked: true };
   }
   const p = clamp01((t - startSec) / (stopSec - startSec));
@@ -135,7 +89,7 @@ function computeRowReel(
   const speed = 1 - p;
   return {
     offset: startOffset + eased * (endOffset - startOffset),
-    blur: speed > 0.22 ? Math.min(3, (speed - 0.22) * 4.2) : 0,
+    blur: speed > 0.22 ? Math.min(2.6, (speed - 0.22) * 3.8) : 0,
     locked: false,
   };
 }
@@ -154,11 +108,11 @@ export function HowCastielWorksSection() {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
-    if (mq.matches) setElapsedSec(10.6);
+    if (mq.matches) setElapsedSec(0);
 
     const onChange = (e: MediaQueryListEvent) => {
       setReducedMotion(e.matches);
-      if (e.matches) setElapsedSec(10.6);
+      if (e.matches) setElapsedSec(0);
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
@@ -204,33 +158,33 @@ export function HowCastielWorksSection() {
     };
   }, [inView, reducedMotion]);
 
-  const t = reducedMotion ? 10.6 : elapsedSec;
+  const t = reducedMotion ? 0 : elapsedSec;
+  const activeFormFields = FORM_PRESETS[cycleIndex % FORM_PRESETS.length];
 
   // Phase 1: Auto-filling form (0 - 3.9s)
-  const cursorVisible = t >= 2.7 && t <= 4.15;
+  const cursorVisible = !reducedMotion && t >= 2.7 && t <= 4.15;
   const cursorProgress = easeInOutQuad((t - 2.7) / 0.65);
   const buttonPressed = t >= 3.42 && t <= 3.74;
   const requestSent = t >= 3.74;
 
-  // Phase 2: Messenger bird carrying envelope (3.85 - 5.05s)
-  const birdVisible = t >= 3.85 && t <= 5.05;
-  const birdT = easeInOutQuad((t - 3.88) / 1.05);
-  const flapFrame = Math.floor(t * 11) % 3;
+  // Phase 2: Directional sending-request indicator between Card 1 and Card 2 (3.85 - 5.05s)
+  const sendingVisible = !reducedMotion && t >= 3.85 && t <= 5.05;
+  const sendingProgress = easeInOutQuad((t - 3.85) / 1.05);
 
-  // Phase 3: Zoomed-in 3-row slot display screen stopping top-to-bottom on one cleaner
-  const targetIdx = reducedMotion ? 0 : cycleIndex;
-  const prevIdx =
-    (targetIdx - 1 + CLEANER_REEL.length) % CLEANER_REEL.length;
+  // Card 2 starts as an EMPTY placeholder until request is sent and handoff completes
+  const matchingStarted = t >= 5.0;
+  const targetIdx = cycleIndex;
+  const prevIdx = (targetIdx - 1 + CLEANER_REEL.length) % CLEANER_REEL.length;
 
   const photoRowH = 92;
   const nameRowH = 54;
   const areaRowH = 44;
 
-  const photoReel = computeRowReel(t, 5.0, 6.45, photoRowH, prevIdx, targetIdx, 2);
-  const nameReel = computeRowReel(t, 5.0, 7.15, nameRowH, prevIdx, targetIdx, 2);
-  const areaReel = computeRowReel(t, 5.0, 7.85, areaRowH, prevIdx, targetIdx, 3);
+  const photoReel = computeRowReel(t, 5.0, 6.65, photoRowH, prevIdx, targetIdx, 2);
+  const nameReel = computeRowReel(t, 5.0, 7.35, nameRowH, prevIdx, targetIdx, 2);
+  const areaReel = computeRowReel(t, 5.0, 8.05, areaRowH, prevIdx, targetIdx, 3);
 
-  const allMatched = t >= 7.85;
+  const allMatched = t >= 8.05;
   const extendedReel = [
     ...CLEANER_REEL,
     ...CLEANER_REEL,
@@ -254,69 +208,74 @@ export function HowCastielWorksSection() {
           supportingText="Tell us what needs cleaning, we match you with a cleaner, and you get on with your day."
         />
 
-        {/* Three equal-size cards matching cards-ref.png: pale grey top, square corner tag, gradient/photo lower */}
         <div className="relative mt-12">
-          {/* Desktop Messenger Bird flying from Card 1 button to Card 2 display */}
-          {birdVisible && (
+          {sendingVisible && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute z-30 hidden lg:block"
+              className="pointer-events-none absolute z-30 hidden -translate-x-1/2 -translate-y-1/2 lg:flex"
               style={{
-                left: `${22 + birdT * 24}%`,
-                top: `${74 - Math.sin(birdT * Math.PI) * 30}%`,
-                transform: `translate(-50%, -50%) rotate(${-14 + birdT * 20}deg)`,
+                left: `${29 + sendingProgress * 8}%`,
+                top: "64%",
                 opacity:
-                  t < 4.0 ? (t - 3.85) / 0.15 : t > 4.9 ? (5.05 - t) / 0.15 : 1,
+                  t < 4.02 ? (t - 3.85) / 0.17 : t > 4.88 ? (5.05 - t) / 0.17 : 1,
               }}
             >
-              <MessengerBird flapFrame={flapFrame} />
+              <div className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#dfe4ec] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0f1620] shadow-[0_10px_24px_-8px_rgba(15,22,32,0.28)]">
+                <span className="h-2 w-2 rounded-full bg-[#2c46d1]" />
+                <span>Sending request</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#2c46d1]" />
+              </div>
             </div>
           )}
 
-          {/* Mobile Messenger Bird flying downward */}
-          {birdVisible && (
+          {sendingVisible && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 z-30 lg:hidden"
+              className="pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 lg:hidden"
               style={{
-                top: `${31 + birdT * 6}%`,
-                transform: "translate(-50%, -50%) rotate(82deg)",
+                top: `${31.5 + sendingProgress * 3.5}%`,
                 opacity:
-                  t < 4.0 ? (t - 3.85) / 0.15 : t > 4.9 ? (5.05 - t) / 0.15 : 1,
+                  t < 4.02 ? (t - 3.85) / 0.17 : t > 4.88 ? (5.05 - t) / 0.17 : 1,
               }}
             >
-              <MessengerBird flapFrame={flapFrame} />
+              <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#dfe4ec] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0f1620] shadow-[0_10px_24px_-8px_rgba(15,22,32,0.28)]">
+                <span className="h-2 w-2 rounded-full bg-[#2c46d1]" />
+                <span>Sending request</span>
+                <ArrowDown className="h-3.5 w-3.5 text-[#2c46d1]" />
+              </div>
             </div>
           )}
 
           <div className="grid gap-6 lg:grid-cols-3 lg:grid-rows-[auto_320px]">
-            {/* CARD 1: Request a cleaner (blue & violet grainy mesh gradient) */}
+            {/* CARD 1: Request a cleaner (blue-violet gradient & corner badge) */}
             <article className="grid overflow-hidden rounded-[20px] border border-[#e6e9ef] bg-[#f4f5f7] shadow-[0_14px_36px_-24px_rgba(15,22,32,0.18)] lg:row-span-2 lg:grid-rows-subgrid">
               <div className="relative bg-[#f4f5f7] px-6 pt-6 pb-5 sm:px-7 sm:pt-7">
                 <span
                   aria-hidden="true"
-                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-gradient-to-br from-[#607bfa] to-[#4356f0] shadow-[0_1px_3px_rgba(67,86,240,0.4)]"
+                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-[#2c46d1]"
                 />
                 <h3 className="font-display pr-6 text-[21px] font-semibold leading-tight tracking-[-0.02em] text-[#0f1620]">
                   Request a cleaner
                 </h3>
                 <p className="mt-2 text-[14.5px] leading-relaxed text-[#4a5462]">
-                  Tell us about your apartment and pick a date.
+                  Tell us about your apartment and pick a plan.
                 </p>
               </div>
 
               <div className="mesh-blue-violet mesh-grain flex h-[320px] items-center justify-center overflow-hidden p-5">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none relative z-10 w-full max-w-[286px] select-none rounded-2xl border border-white/85 bg-white/94 p-4 shadow-[0_18px_40px_-14px_rgba(24,33,108,0.3)] backdrop-blur-md"
+                  className="pointer-events-none relative z-10 w-full max-w-[286px] select-none rounded-2xl border border-white/85 bg-white/95 p-4 shadow-[0_18px_40px_-14px_rgba(24,33,108,0.3)] backdrop-blur-md"
                 >
                   <div className="space-y-2">
-                    {FORM_FIELDS.map((field) => {
-                      const ratio = clamp01((t - field.start) / (field.end - field.start));
-                      const shown = requestSent
+                    {activeFormFields.map((field) => {
+                      const ratio = reducedMotion
+                        ? 1
+                        : clamp01((t - field.start) / (field.end - field.start));
+                      const shown = requestSent || reducedMotion
                         ? field.value
                         : field.value.slice(0, Math.round(field.value.length * ratio));
-                      const activeField = t >= field.start && t < field.end;
+                      const activeField = !reducedMotion && t >= field.start && t < field.end;
 
                       return (
                         <div key={field.label}>
@@ -343,7 +302,7 @@ export function HowCastielWorksSection() {
                   <div className="relative mt-3">
                     <div
                       className={`flex h-9 w-full items-center justify-center rounded-[9px] text-[12.5px] font-medium text-white transition-transform duration-100 ${
-                        buttonPressed ? "translate-y-[1.5px] bg-[#3f44d1]" : "bg-[#5258f2]"
+                        buttonPressed ? "translate-y-[1.5px] bg-[#1f34a2]" : "bg-[#2c46d1]"
                       }`}
                     >
                       {requestSent ? (
@@ -375,12 +334,12 @@ export function HowCastielWorksSection() {
               </div>
             </article>
 
-            {/* CARD 2: Get matched with a cleaner (green grainy mesh gradient + zoomed-in slot display screen ONLY) */}
+            {/* CARD 2: Get matched with a cleaner (SWAPPED to PINK gradient + PINK badge, starts EMPTY until request sent) */}
             <article className="grid overflow-hidden rounded-[20px] border border-[#e6e9ef] bg-[#f4f5f7] shadow-[0_14px_36px_-24px_rgba(15,22,32,0.18)] lg:row-span-2 lg:grid-rows-subgrid">
               <div className="relative bg-[#f4f5f7] px-6 pt-6 pb-5 sm:px-7 sm:pt-7">
                 <span
                   aria-hidden="true"
-                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-gradient-to-br from-[#65e898] to-[#22c55e] shadow-[0_1px_3px_rgba(34,197,94,0.4)]"
+                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-[#ec4899]"
                 />
                 <h3 className="font-display pr-6 text-[21px] font-semibold leading-tight tracking-[-0.02em] text-[#0f1620]">
                   Get matched with a cleaner
@@ -390,115 +349,136 @@ export function HowCastielWorksSection() {
                 </p>
               </div>
 
-              <div className="mesh-green mesh-grain flex h-[320px] items-center justify-center overflow-hidden p-5">
-                {/* Zoomed-in slot display screen ONLY: slim glossy straight-on frame, no cabinet, lever, buttons, or tilt */}
+              <div className="mesh-pink mesh-grain flex h-[320px] items-center justify-center overflow-hidden p-5">
                 <div
                   className={`relative z-10 w-full max-w-[232px] rounded-[22px] p-[6px] transition-shadow duration-300 ${
                     allMatched
-                      ? "shadow-[0_20px_44px_-12px_rgba(16,122,68,0.45),0_0_0_2px_rgba(255,255,255,0.92)]"
-                      : "shadow-[0_20px_44px_-14px_rgba(15,22,32,0.34)]"
+                      ? "shadow-[0_20px_44px_-12px_rgba(190,24,93,0.42),0_0_0_2px_rgba(255,255,255,0.92)]"
+                      : "shadow-[0_20px_44px_-14px_rgba(15,22,32,0.3)]"
                   }`}
                   style={{
                     background:
-                      "linear-gradient(160deg, #ffffff 0%, #e4e9f0 38%, #c9d2df 100%)",
+                      "linear-gradient(160deg, #ffffff 0%, #f3e8ee 38%, #dec7d4 100%)",
                   }}
-                  aria-label="Cleaner matching display cycling through Sarah, James, Mary, and Matthew"
+                  aria-label="Cleaner matching display"
                 >
-                  <div className="relative overflow-hidden rounded-[16px] border border-[#b9c3d4] bg-white shadow-[inset_0_3px_10px_rgba(15,22,32,0.14)]">
-                    {/* Row 1: Real cleaner portrait photo */}
+                  <div className="relative overflow-hidden rounded-[16px] border border-[#d6c2ce] bg-white shadow-[inset_0_3px_10px_rgba(15,22,32,0.1)]">
+                    {/* Row 1: Blank avatar placeholder until request-sent trigger fires */}
                     <div
-                      className="relative overflow-hidden border-b border-[#e8ecf2] bg-[#eef1f5]"
+                      className="relative overflow-hidden border-b border-[#ece7eb] bg-[#f7f5f7]"
                       style={{ height: `${photoRowH}px` }}
                     >
-                      <div
-                        style={{
-                          transform: `translateY(${-photoReel.offset}px)`,
-                          filter: photoReel.blur > 0 ? `blur(${photoReel.blur}px)` : "none",
-                        }}
-                      >
-                        {extendedReel.map((item, idx) => (
-                          <div
-                            key={`ph-${idx}`}
-                            className="flex items-center justify-center"
-                            style={{ height: `${photoRowH}px` }}
-                          >
-                            <img
-                              src={item.photo}
-                              alt={`${item.name}, cleaner in ${item.area}`}
-                              referrerPolicy="no-referrer"
-                              className="h-[74px] w-[74px] rounded-full object-cover object-top ring-2 ring-white shadow-[0_4px_12px_rgba(15,22,32,0.14)]"
-                            />
+                      {!matchingStarted ? (
+                        <div className="flex h-full items-center justify-center">
+                          <div className="flex h-[70px] w-[70px] items-center justify-center rounded-full border-2 border-dashed border-[#d9c8d3] bg-white text-[#b8a1b0]">
+                            <User className="h-8 w-8 stroke-[1.7]" aria-hidden="true" />
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            transform: `translateY(${-photoReel.offset}px)`,
+                            filter: photoReel.blur > 0 ? `blur(${photoReel.blur}px)` : "none",
+                          }}
+                        >
+                          {extendedReel.map((item, idx) => (
+                            <div
+                              key={`ph-${idx}`}
+                              className="flex items-center justify-center"
+                              style={{ height: `${photoRowH}px` }}
+                            >
+                              <img
+                                src={item.photo}
+                                alt={`${item.name}, cleaner in ${item.area}`}
+                                width={74}
+                                height={74}
+                                referrerPolicy="no-referrer"
+                                className="h-[74px] w-[74px] rounded-full object-cover object-top shadow-[0_4px_12px_rgba(15,22,32,0.14)] ring-2 ring-white"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Row 2: First name only */}
+                    {/* Row 2: Blank name bar until matching begins */}
                     <div
-                      className="relative overflow-hidden border-b border-[#e8ecf2] bg-white"
+                      className="relative overflow-hidden border-b border-[#ece7eb] bg-white"
                       style={{ height: `${nameRowH}px` }}
                     >
-                      <div
-                        style={{
-                          transform: `translateY(${-nameReel.offset}px)`,
-                          filter: nameReel.blur > 0 ? `blur(${nameReel.blur}px)` : "none",
-                        }}
-                      >
-                        {extendedReel.map((item, idx) => (
-                          <div
-                            key={`nm-${idx}`}
-                            className="flex items-center justify-center px-3"
-                            style={{ height: `${nameRowH}px` }}
-                          >
-                            <span className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[#0f1620]">
-                              {item.name}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      {!matchingStarted ? (
+                        <div className="flex h-full items-center justify-center">
+                          <span
+                            aria-hidden="true"
+                            className="h-3.5 w-24 rounded bg-[#ece8ec]"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            transform: `translateY(${-nameReel.offset}px)`,
+                            filter: nameReel.blur > 0 ? `blur(${nameReel.blur}px)` : "none",
+                          }}
+                        >
+                          {extendedReel.map((item, idx) => (
+                            <div
+                              key={`nm-${idx}`}
+                              className="flex items-center justify-center px-3"
+                              style={{ height: `${nameRowH}px` }}
+                            >
+                              <span className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[#0f1620]">
+                                {item.name}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Row 3: Location */}
+                    {/* Row 3: Blank location bar until matching begins */}
                     <div
-                      className="relative overflow-hidden bg-[#f8fafc]"
+                      className="relative overflow-hidden bg-[#faf8fa]"
                       style={{ height: `${areaRowH}px` }}
                     >
-                      <div
-                        style={{
-                          transform: `translateY(${-areaReel.offset}px)`,
-                          filter: areaReel.blur > 0 ? `blur(${areaReel.blur}px)` : "none",
-                        }}
-                      >
-                        {extendedReel.map((item, idx) => (
-                          <div
-                            key={`loc-${idx}`}
-                            className="flex items-center justify-center px-3"
-                            style={{ height: `${areaRowH}px` }}
-                          >
-                            <span className="text-[14px] font-medium text-[#15803d]">
-                              {item.area}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      {!matchingStarted ? (
+                        <div className="flex h-full items-center justify-center">
+                          <span
+                            aria-hidden="true"
+                            className="h-3 w-16 rounded bg-[#ece8ec]"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            transform: `translateY(${-areaReel.offset}px)`,
+                            filter: areaReel.blur > 0 ? `blur(${areaReel.blur}px)` : "none",
+                          }}
+                        >
+                          {extendedReel.map((item, idx) => (
+                            <div
+                              key={`loc-${idx}`}
+                              className="flex items-center justify-center px-3"
+                              style={{ height: `${areaRowH}px` }}
+                            >
+                              <span className="text-[13.5px] font-medium text-[#be185d]">
+                                {item.area}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-
-                    {/* Subtle glossy display glass sheen */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0)_24%,rgba(255,255,255,0)_82%,rgba(15,22,32,0.06)_100%)]"
-                    />
                   </div>
                 </div>
               </div>
             </article>
 
-            {/* CARD 3: Enjoy a cleaner home (edge-to-edge grass photo, pink square tag) */}
+            {/* CARD 3: Enjoy a cleaner home (SWAPPED to GREEN corner badge) */}
             <article className="grid overflow-hidden rounded-[20px] border border-[#e6e9ef] bg-[#f4f5f7] shadow-[0_14px_36px_-24px_rgba(15,22,32,0.18)] lg:row-span-2 lg:grid-rows-subgrid">
               <div className="relative bg-[#f4f5f7] px-6 pt-6 pb-5 sm:px-7 sm:pt-7">
                 <span
                   aria-hidden="true"
-                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-gradient-to-br from-[#f9a8d4] to-[#ec4899] shadow-[0_1px_3px_rgba(236,72,153,0.4)]"
+                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-[#16a34a]"
                 />
                 <h3 className="font-display pr-6 text-[21px] font-semibold leading-tight tracking-[-0.02em] text-[#0f1620]">
                   Enjoy a cleaner home
@@ -511,7 +491,7 @@ export function HowCastielWorksSection() {
               <div className="relative h-[320px] w-full overflow-hidden bg-[#dbe7cf]">
                 <img
                   src={GRASS_RELAX_IMAGE}
-                  alt="Smiling person relaxing on their back in long green grass dotted with wildflowers"
+                  alt="Smiling person relaxing outdoors on green grass"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover object-center"
                 />

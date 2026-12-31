@@ -113,7 +113,7 @@ export function SimpleActionModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#e3e7ee] bg-white text-[#4a5462] transition-colors hover:bg-[#f7f8fa] hover:text-[#0f1620]"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-[#e3e7ee] bg-white text-[#4a5462] transition-colors hover:bg-[#f7f8fa] hover:text-[#0f1620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2c46d1]"
           >
             <X className="h-4 w-4" />
           </button>

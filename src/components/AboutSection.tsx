@@ -1,21 +1,118 @@
-const ABOUT_SOFA = "/src/assets/images/castiel_about_sofa_1798663586355.jpg";
-const ABOUT_PHONE = "/src/assets/images/castiel_about_phone_1798663586425.jpg";
-const ABOUT_LIVING = "/src/assets/images/castiel_about_living_1798663587044.jpg";
+import { useEffect, useState } from "react";
 
-function InlinePhoto({ src, alt }: { src: string; alt: string }) {
+const KITCHEN_SLIDES = [
+  {
+    src: "/src/assets/images/castiel_about_bright_kitchen_1798725617285.jpg",
+    alt: "Homeowner checking a smartphone in a spotless sunlit kitchen",
+  },
+  {
+    src: "/src/assets/images/castiel_about_phone_1798663586425.jpg",
+    alt: "Scheduling an apartment clean from a phone in bright daylight",
+  },
+];
+
+const LIVING_SLIDES = [
+  {
+    src: "/src/assets/images/castiel_about_bright_home_1798725616385.jpg",
+    alt: "Smiling woman relaxing in a freshly cleaned sunlit apartment",
+  },
+  {
+    src: "/src/assets/images/castiel_about_living_1798663587044.jpg",
+    alt: "Freshly tidied modern living room filled with natural light",
+  },
+];
+
+const AVATAR_CLUSTER = [
+  { src: "/src/assets/images/cleaner_sarah.jpg", alt: "Cleaner portrait" },
+  { src: "/src/assets/images/castiel_cleaner_portrait_one_1798725617591.jpg", alt: "Cleaner portrait" },
+  { src: "/src/assets/images/cleaner_james.jpg", alt: "Cleaner portrait" },
+  { src: "/src/assets/images/castiel_cleaner_portrait_three_1798725617695.jpg", alt: "Cleaner portrait" },
+];
+
+function AvatarClusterPill() {
   return (
-    <span className="mx-[0.18em] inline-block h-[0.98em] w-[1.48em] overflow-hidden rounded-[9px] bg-white/15 align-[-0.12em] shadow-[0_6px_18px_rgba(12,18,74,0.28)] ring-2 ring-white/25">
-      <img
-        src={src}
-        alt={alt}
-        referrerPolicy="no-referrer"
-        className="h-full w-full object-cover object-center"
-      />
+    <span
+      className="mx-[0.2em] inline-flex items-center align-[-0.14em]"
+      aria-label="Cleaners on Castiel"
+    >
+      <span className="inline-flex -space-x-2.5 sm:-space-x-3">
+        {AVATAR_CLUSTER.map((item, idx) => (
+          <span
+            key={item.src}
+            className="inline-block h-[0.95em] w-[0.95em] overflow-hidden rounded-full bg-[#eef0f3] shadow-[0_6px_14px_rgba(12,18,74,0.34)] ring-2 ring-white/95"
+            style={{
+              zIndex: AVATAR_CLUSTER.length - idx,
+              transform: `translateY(${idx % 2 === 0 ? "-1px" : "2px"})`,
+            }}
+          >
+            <img
+              src={item.src}
+              alt={item.alt}
+              width={44}
+              height={44}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover object-top"
+            />
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function CyclingSplitPhoto({
+  slides,
+  index,
+}: {
+  slides: { src: string; alt: string }[];
+  index: number;
+}) {
+  const current = slides[index % slides.length];
+  const next = slides[(index + 1) % slides.length];
+
+  return (
+    <span
+      tabIndex={0}
+      className="split-card-trigger relative mx-[0.2em] inline-block h-[1em] w-[1.52em] cursor-default align-[-0.14em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+    >
+      <span
+        aria-hidden="true"
+        className="split-card-back absolute inset-0 overflow-hidden rounded-[9px] bg-white/20 opacity-65 shadow-[0_6px_14px_rgba(12,18,74,0.22)] ring-1 ring-white/40"
+        style={{ transform: "translate(-2px, -1px) rotate(-3deg)" }}
+      >
+        <img
+          src={next.src}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover object-center"
+        />
+      </span>
+      <span className="split-card-front relative block h-full w-full overflow-hidden rounded-[9px] bg-white/15 shadow-[0_8px_20px_rgba(12,18,74,0.32)] ring-2 ring-white/40">
+        <img
+          src={current.src}
+          alt={current.alt}
+          width={120}
+          height={80}
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover object-center transition-opacity duration-500"
+        />
+      </span>
     </span>
   );
 }
 
 export function AboutSection() {
+  const [slideIdx, setSlideIdx] = useState(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => prev + 1);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
     <section
       id="company"
@@ -23,29 +120,20 @@ export function AboutSection() {
       aria-label="About Castiel"
     >
       <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-        <p className="font-display mx-auto max-w-[900px] text-center text-[26px] font-medium leading-[1.34] tracking-[-0.025em] text-white sm:text-[34px] lg:text-[40px]">
+        <p className="font-display mx-auto max-w-[920px] text-center text-[26px] font-medium leading-[1.38] tracking-[-0.025em] text-white sm:text-[34px] lg:text-[40px]">
           <span className="text-white">Castiel connects busy people</span>
-          <InlinePhoto
-            src={ABOUT_SOFA}
-            alt="Woman relaxing on a sofa in a clean living room"
-          />
-          <span className="text-[#c9cbfa]">
+          <AvatarClusterPill />
+          <span className="text-[#d6d8ff]">
             with cleaners they can count on,
           </span>{" "}
           <span className="text-white">so your weekends stay yours.</span>{" "}
-          <span className="text-[#c9cbfa]">Tell us what needs doing</span>
-          <InlinePhoto
-            src={ABOUT_PHONE}
-            alt="Hand holding a smartphone in a bright apartment kitchen"
-          />
-          <span className="text-[#c9cbfa]">, we find the right person,</span>{" "}
+          <span className="text-[#d6d8ff]">Tell us what needs doing</span>
+          <CyclingSplitPhoto slides={KITCHEN_SLIDES} index={slideIdx} />
+          <span className="text-[#d6d8ff]">, we find the right person,</span>{" "}
           <span className="text-white">
             and you come home to a fresh apartment
           </span>
-          <InlinePhoto
-            src={ABOUT_LIVING}
-            alt="Bright freshly cleaned apartment living room"
-          />
+          <CyclingSplitPhoto slides={LIVING_SLIDES} index={slideIdx} />
           <span className="text-white">.</span>
         </p>
       </div>

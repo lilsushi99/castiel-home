@@ -22,8 +22,8 @@ const STEPS: StepItem[] = [
   },
   {
     number: 3,
-    title: "Make your payment",
-    description: "Confirm safely before your scheduled visit.",
+    title: "Initiate payment",
+    description: "Confirm your booking securely before the visit.",
   },
   {
     number: 4,

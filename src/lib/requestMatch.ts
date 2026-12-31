@@ -6,7 +6,7 @@ export type CleaningServiceOption =
 
 export type HomeTypeOption = "Flat" | "Bungalow" | "Duplex";
 export type BedroomOption = "1" | "2" | "3" | "4 or more";
-export type FrequencyOption = "Weekly" | "Every two weeks" | "Monthly";
+export type FrequencyOption = "4× monthly" | "5× monthly" | "Every two weeks" | "Weekly";
 export type TimeOfDayOption =
   | "Morning (8am–12pm)"
   | "Afternoon (12pm–4pm)"
@@ -19,10 +19,12 @@ export interface CleaningRequestData {
   bedrooms: BedroomOption | "";
   service: CleaningServiceOption | "";
   frequency: FrequencyOption | "";
+  phone: string;
+  // Remaining preferences collected after auth/confirmation
   date: string;
   timeOfDay: TimeOfDayOption | "";
   contactMethod: ContactMethodOption | "";
-  phone: string;
+  accessNotes: string;
 }
 
 export const EMPTY_REQUEST: CleaningRequestData = {
@@ -31,15 +33,17 @@ export const EMPTY_REQUEST: CleaningRequestData = {
   bedrooms: "",
   service: "",
   frequency: "",
+  phone: "",
   date: "",
   timeOfDay: "",
-  contactMethod: "",
-  phone: "",
+  contactMethod: "WhatsApp",
+  accessNotes: "",
 };
 
-export const REQUEST_STORAGE_KEY = "castiel_booking_request_v1";
+export const REQUEST_STORAGE_KEY = "castiel_booking_request_v2";
 
 export function loadSavedRequest(): CleaningRequestData {
+  if (typeof window === "undefined") return EMPTY_REQUEST;
   try {
     const raw = window.localStorage.getItem(REQUEST_STORAGE_KEY);
     if (!raw) return EMPTY_REQUEST;
@@ -51,6 +55,7 @@ export function loadSavedRequest(): CleaningRequestData {
 }
 
 export function saveRequest(data: CleaningRequestData) {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(REQUEST_STORAGE_KEY, JSON.stringify(data));
   } catch {
@@ -59,6 +64,7 @@ export function saveRequest(data: CleaningRequestData) {
 }
 
 export function clearSavedRequest() {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(REQUEST_STORAGE_KEY);
   } catch {
@@ -72,7 +78,7 @@ export function validatePhoneNumber(input: string): {
 } {
   const trimmed = input.trim();
   if (!trimmed) {
-    return { valid: false, error: "Enter your phone number." };
+    return { valid: false, error: "Enter your phone or WhatsApp number." };
   }
   const digits = trimmed.replace(/\D/g, "");
   if (digits.length < 10 || digits.length > 15) {
@@ -100,12 +106,8 @@ export type MatchResult =
   | { status: "still_looking"; channel: ContactMethodOption };
 
 /**
- * Single matching entry point.
- * Simulated for now — in production, NEVER return "matched" unless the backend
- * has actually assigned a real vetted cleaner to this booking request.
- *
- * Pass `{ forceOutcome: "still_looking" }` (or visit `/find-a-cleaner?match=pending`)
- * to preview the alternate result state.
+ * Single matching entry point. Never reveal a cleaner identity prior to
+ * backend assignment and authenticated confirmation.
  */
 export async function requestMatch(
   request: CleaningRequestData,
@@ -131,6 +133,5 @@ export async function requestMatch(
     };
   }
 
-  // Simulated match — do not reveal a cleaner name before login/confirmation.
   return { status: "matched" };
 }

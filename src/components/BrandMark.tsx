@@ -1,27 +1,53 @@
-export function CastielMark({ className = "h-5 w-5" }: { className?: string }) {
+import { useState } from "react";
+import { CASTIEL_LOGO_SRC } from "../lib/config";
+
+export function CastielMark({
+  className = "h-7 w-7",
+  size = 28,
+}: {
+  className?: string;
+  size?: number;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <svg
+        viewBox="0 0 32 32"
+        width={size}
+        height={size}
+        fill="none"
+        aria-hidden="true"
+        className={className}
+      >
+        <rect width="32" height="32" rx="8" fill="#063e9c" />
+        <path
+          d="M21.5 11.2A7.5 7.5 0 1 0 16 23.5c-4.14 0-7.5-3.36-7.5-7.5"
+          stroke="#ffffff"
+          strokeWidth="3.6"
+          strokeLinecap="round"
+        />
+        <path d="M16 23.5c4.2 0 7.8-2.6 8.5-7.5-4.3.2-7.8 2.8-8.5 7.5Z" fill="#65d00c" />
+      </svg>
+    );
+  }
+
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect width="24" height="24" rx="6" fill="#0f1620" />
-      <rect x="5.5" y="5.5" width="5" height="5" rx="1.2" fill="#ffffff" />
-      <rect x="13.5" y="5.5" width="5" height="5" rx="1.2" fill="#ffffff" fillOpacity="0.45" />
-      <rect x="5.5" y="13.5" width="5" height="5" rx="1.2" fill="#ffffff" fillOpacity="0.45" />
-      <rect x="13.5" y="13.5" width="5" height="5" rx="1.2" fill="#2c46d1" />
-    </svg>
+    <img
+      src={CASTIEL_LOGO_SRC}
+      alt="Castiel"
+      width={size}
+      height={size}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`shrink-0 rounded-[7px] object-contain ${className}`}
+    />
   );
 }
 
 export function GoogleMark({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={className}
-    >
+    <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true" className={className}>
       <path
         fill="#4285F4"
         d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"

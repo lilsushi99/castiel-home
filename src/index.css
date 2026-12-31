@@ -5,12 +5,20 @@
   --text: #0f1620;
   --text-muted: #4a5462;
   --text-soft: #646e7d;
+  --accent: #2c46d1;
   --brand: #2c46d1;
   --brand-light: #3d57e3;
   --brand-hover: #253dbb;
   --brand-active: #1f34a2;
   --brand-border: #1e3199;
   --brand-soft: #d5defc;
+  --about-bg: #5258f2;
+  --cadence-blue: #2c46d1;
+  --cadence-indigo: #5258f2;
+  --cadence-pink: #ec4899;
+  --cadence-violet: #7c3aed;
+  --cadence-green: #16a34a;
+  --cadence-teal: #0d9488;
   --section-grey: #eef0f3;
   --surface: #ffffff;
   --line: #dfe4ec;
@@ -83,6 +91,86 @@
   transform: translateY(1.5px);
 }
 
+/* Solid black Sign in button matching .castiel-btn architecture; stays solid black on hover */
+.castiel-btn-black {
+  background: #0a0a0a;
+  color: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
+    0 8px 20px -6px rgba(0, 0, 0, 0.34),
+    0 2px 5px -1px rgba(0, 0, 0, 0.22);
+  transition:
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.castiel-btn-black:hover {
+  background: #0a0a0a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6),
+    0 12px 24px -6px rgba(0, 0, 0, 0.4),
+    0 3px 6px -1px rgba(0, 0, 0, 0.26);
+  transform: translateY(-1px);
+}
+
+.castiel-btn-black:active {
+  background: #000000;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.24);
+  transform: translateY(1.5px);
+}
+
+.castiel-btn-black:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Charcoal tactile Dashboard button matching button-ref.png:
+   slight vertical charcoal shade, darker edge, thin light top highlight, soft shadow, 10px radius */
+.castiel-btn-charcoal {
+  background: linear-gradient(180deg, #4b4d50 0%, #343639 100%);
+  color: #ffffff;
+  border: 1px solid #232427;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 8px 18px -8px rgba(15, 22, 32, 0.38),
+    0 2px 4px -1px rgba(15, 22, 32, 0.18);
+  transition:
+    background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.castiel-btn-charcoal:hover {
+  background: linear-gradient(180deg, #54565a 0%, #3c3e42 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 10px 22px -8px rgba(15, 22, 32, 0.45),
+    0 3px 6px -1px rgba(15, 22, 32, 0.22);
+  transform: translateY(-1px);
+}
+
+.castiel-btn-charcoal:active {
+  background: #2f3134;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(15, 22, 32, 0.2);
+  transform: translateY(1px);
+}
+
+.castiel-btn-charcoal:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
 /* About section blue-violet background with faint 48px white grid and soft center glow */
 .about-grid-bg {
   background-color: #5258f2;
@@ -114,6 +202,16 @@
     linear-gradient(180deg, #f4f5f7 0%, #dce3ff 52%, #5569f5 100%);
 }
 
+.mesh-pink {
+  position: relative;
+  background-color: #fdecf4;
+  background-image:
+    radial-gradient(circle at 20% 82%, #ec4899 0%, rgba(236, 72, 153, 0) 56%),
+    radial-gradient(circle at 86% 74%, #f472b6 0%, rgba(244, 114, 182, 0) 58%),
+    radial-gradient(circle at 52% 18%, #fff5f9 0%, rgba(255, 245, 249, 0) 64%),
+    linear-gradient(180deg, #f4f5f7 0%, #fbd6e8 52%, #ec4899 100%);
+}
+
 .mesh-green {
   position: relative;
   background-color: #e5f7ee;
@@ -122,6 +220,32 @@
     radial-gradient(circle at 85% 78%, #10b981 0%, rgba(16, 185, 129, 0) 56%),
     radial-gradient(circle at 48% 20%, #f1fcf6 0%, rgba(241, 252, 246, 0) 64%),
     linear-gradient(180deg, #f4f5f7 0%, #d4f4e4 52%, #34d399 100%);
+}
+
+/* Dark violet grid band for /for-cleaners expectations showcase */
+.expectations-grid-bg {
+  background-color: #14122a;
+  background-image:
+    linear-gradient(to right, rgba(165, 180, 252, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(165, 180, 252, 0.1) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Subtle split-card hover on inline About media */
+.split-card-trigger .split-card-back {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 260ms ease;
+}
+.split-card-trigger .split-card-front {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.split-card-trigger:hover .split-card-back,
+.split-card-trigger:focus-visible .split-card-back {
+  transform: translate(-6px, -4px) rotate(-6deg);
+  opacity: 0.92;
+}
+.split-card-trigger:hover .split-card-front,
+.split-card-trigger:focus-visible .split-card-front {
+  transform: translate(5px, 2px) rotate(3deg);
 }
 
 .mesh-grain::after {
@@ -134,7 +258,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
 }
 
-/* Smooth fade into #f7f8fa at the very top of the realistic footer sky */
+/* Smooth fade into #f7f8fa at the very top of the footer */
 .footer-top-fade {
   background: linear-gradient(
     180deg,
@@ -142,6 +266,113 @@
     rgba(247, 248, 250, 0.72) 18%,
     rgba(247, 248, 250, 0) 42%
   );
+}
+
+/* Continuous organic animated mesh gradient for the full Castiel footer */
+.castiel-footer-mesh {
+  position: relative;
+  background-color: #f4f6ff;
+  isolation: isolate;
+}
+
+.castiel-mesh-field {
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+}
+
+.castiel-mesh-orb {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.castiel-mesh-orb--violet {
+  top: -8%;
+  left: -10%;
+  width: 66%;
+  height: 68%;
+  background: radial-gradient(circle, rgba(82, 88, 242, 0.36) 0%, rgba(82, 88, 242, 0.12) 42%, rgba(82, 88, 242, 0) 72%);
+  animation: meshDriftA 29s ease-in-out infinite alternate;
+}
+
+.castiel-mesh-orb--lavender {
+  top: 6%;
+  right: -12%;
+  width: 64%;
+  height: 66%;
+  background: radial-gradient(circle, rgba(168, 174, 255, 0.56) 0%, rgba(196, 181, 253, 0.24) 46%, rgba(196, 181, 253, 0) 74%);
+  animation: meshDriftB 35s ease-in-out infinite alternate;
+}
+
+.castiel-mesh-orb--blue {
+  top: 28%;
+  left: 18%;
+  width: 62%;
+  height: 62%;
+  background: radial-gradient(circle, rgba(154, 212, 255, 0.52) 0%, rgba(186, 224, 255, 0.2) 48%, rgba(186, 224, 255, 0) 74%);
+  animation: meshDriftC 31s ease-in-out infinite alternate;
+}
+
+.castiel-mesh-orb--mint {
+  bottom: -14%;
+  left: -6%;
+  width: 60%;
+  height: 66%;
+  background: radial-gradient(circle, rgba(134, 239, 196, 0.5) 0%, rgba(187, 247, 220, 0.24) 48%, rgba(187, 247, 220, 0) 74%);
+  animation: meshDriftD 37s ease-in-out infinite alternate;
+}
+
+.castiel-mesh-orb--blush {
+  bottom: -10%;
+  right: -8%;
+  width: 58%;
+  height: 64%;
+  background: radial-gradient(circle, rgba(249, 180, 215, 0.44) 0%, rgba(252, 214, 233, 0.2) 48%, rgba(252, 214, 233, 0) 74%);
+  animation: meshDriftE 33s ease-in-out infinite alternate;
+}
+
+.castiel-mesh-orb--highlight {
+  top: 24%;
+  right: 22%;
+  width: 52%;
+  height: 52%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.32) 44%, rgba(255, 255, 255, 0) 74%);
+  animation: meshDriftC 41s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes meshDriftA {
+  0% { transform: translate3d(0%, 0%, 0) scale(1); }
+  50% { transform: translate3d(9%, 6%, 0) scale(1.08); }
+  100% { transform: translate3d(16%, -4%, 0) scale(0.96); }
+}
+
+@keyframes meshDriftB {
+  0% { transform: translate3d(0%, 0%, 0) scale(1.02); }
+  50% { transform: translate3d(-10%, 8%, 0) scale(0.94); }
+  100% { transform: translate3d(-14%, -3%, 0) scale(1.07); }
+}
+
+@keyframes meshDriftC {
+  0% { transform: translate3d(0%, 0%, 0) scale(1); }
+  50% { transform: translate3d(-7%, -8%, 0) scale(1.1); }
+  100% { transform: translate3d(8%, 6%, 0) scale(0.95); }
+}
+
+@keyframes meshDriftD {
+  0% { transform: translate3d(0%, 0%, 0) scale(0.98); }
+  50% { transform: translate3d(12%, -7%, 0) scale(1.09); }
+  100% { transform: translate3d(6%, 4%, 0) scale(1.02); }
+}
+
+@keyframes meshDriftE {
+  0% { transform: translate3d(0%, 0%, 0) scale(1.04); }
+  50% { transform: translate3d(-11%, -6%, 0) scale(0.95); }
+  100% { transform: translate3d(-4%, 5%, 0) scale(1.08); }
 }
 
 .tabular-nums {
@@ -273,16 +504,19 @@
 
 /* Fallback static gradients if WebGL is unavailable for MeshGradient */
 .mesh-fallback-blue {
-  background: linear-gradient(145deg, #eef2ff 0%, #9db6ff 55%, #3b5bfd 100%);
+  background: linear-gradient(145deg, #eef2ff 0%, #9db6ff 55%, #2c46d1 100%);
 }
-.mesh-fallback-green {
-  background: linear-gradient(145deg, #effcf4 0%, #86efac 55%, #16a34a 100%);
+.mesh-fallback-indigo {
+  background: linear-gradient(145deg, #eef0ff 0%, #a5b4fc 55%, #5258f2 100%);
 }
 .mesh-fallback-pink {
   background: linear-gradient(145deg, #fff1f5 0%, #f9a8d4 55%, #ec4899 100%);
 }
 .mesh-fallback-violet {
-  background: linear-gradient(145deg, #f3f0ff 0%, #a5b4fc 52%, #5258f2 100%);
+  background: linear-gradient(145deg, #f5f3ff 0%, #c4b5fd 52%, #7c3aed 100%);
+}
+.mesh-fallback-green {
+  background: linear-gradient(145deg, #effcf4 0%, #86efac 55%, #16a34a 100%);
 }
 .mesh-fallback-teal {
   background: linear-gradient(145deg, #edfcfc 0%, #5eead4 55%, #0d9488 100%);
@@ -294,7 +528,13 @@
   }
   .castiel-btn,
   .castiel-btn:hover,
-  .castiel-btn:active {
+  .castiel-btn:active,
+  .castiel-btn-black,
+  .castiel-btn-black:hover,
+  .castiel-btn-black:active,
+  .castiel-btn-charcoal,
+  .castiel-btn-charcoal:hover,
+  .castiel-btn-charcoal:active {
     transition: none;
     transform: none;
   }
@@ -304,7 +544,12 @@
   .anim-wipe,
   .anim-wind,
   .typing-dot,
-  .pixel-pulse {
+  .pixel-pulse,
+  .castiel-mesh-orb,
+  .split-card-trigger .split-card-back,
+  .split-card-trigger .split-card-front {
     animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 }
