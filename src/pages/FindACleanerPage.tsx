@@ -3,6 +3,7 @@ import { PixelFadeBand } from "../components/PixelFadeBand";
 import { RequestChatStage } from "../components/RequestChatStage";
 import { WhatHappensNextSection } from "../components/WhatHappensNextSection";
 import { FaqSection, type FaqItem } from "../components/FaqSection";
+import type { AppRoute } from "../components/Navbar";
 
 const BOOKING_FAQ_ITEMS: FaqItem[] = [
   {
@@ -40,9 +41,11 @@ const BOOKING_FAQ_ITEMS: FaqItem[] = [
 export function FindACleanerPage({
   onContactNavigate,
   onOverlayChange,
+  onNavigate,
 }: {
   onContactNavigate: () => void;
   onOverlayChange?: (open: boolean) => void;
+  onNavigate?: (route: AppRoute) => void;
 }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
 
@@ -67,7 +70,7 @@ export function FindACleanerPage({
           </div>
 
           <div className="mt-10 sm:mt-12">
-            <RequestChatStage onOverlayChange={handleOverlayChange} />
+            <RequestChatStage onOverlayChange={handleOverlayChange} onNavigate={onNavigate} />
           </div>
         </div>
       </section>

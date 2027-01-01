@@ -33,17 +33,17 @@ export const CASTIEL_CONFIG = {
     linkedinHref: "https://linkedin.com",
   },
 
-  /** Founder slots wired for real headshots without fabricated bios or stats. */
+  /** Founder slots wired to generated temporary placeholder portraits (replace before launch). */
   founders: [
     {
       name: "Dominion Castiel",
       role: "Co-founder",
-      photoSrc: "",
+      photoSrc: "/src/assets/images/founder_dominion_1798838096088.jpg",
     },
     {
       name: "Adedotun Deuel",
       role: "Head of Operations",
-      photoSrc: "",
+      photoSrc: "/src/assets/images/founder_adedotun_1798838094698.jpg",
     },
   ],
 } as const;

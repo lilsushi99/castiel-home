@@ -1,7 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowUp, Check, ChevronDown, ChevronUp, Pencil, RotateCcw } from "lucide-react";
+import {
+  ArrowUp,
+  BedDouble,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Home,
+  MapPin,
+  Paintbrush,
+  Pencil,
+  Phone,
+  RotateCcw,
+  type LucideIcon,
+} from "lucide-react";
 import { CastielMark } from "./BrandMark";
+import type { AppRoute } from "./Navbar";
 import {
   Dialog,
   DialogContent,
@@ -136,8 +150,10 @@ function getTodayIso(): string {
 
 export function RequestChatStage({
   onOverlayChange,
+  onNavigate,
 }: {
   onOverlayChange?: (open: boolean) => void;
+  onNavigate?: (route: AppRoute) => void;
 }) {
   const [data, setData] = useState<CleaningRequestData>(() => loadSavedRequest());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -149,9 +165,6 @@ export function RequestChatStage({
   const [matchSecondsLeft, setMatchSecondsLeft] = useState(16);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
-  const [authEmail, setAuthEmail] = useState("");
-  const [authError, setAuthError] = useState<string | null>(null);
   const [mobileTilesOpen, setMobileTilesOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [prefSaved, setPrefSaved] = useState(false);
@@ -282,7 +295,6 @@ export function RequestChatStage({
 
     setTyping(false);
     setEditingStep(null);
-    setAuthError(null);
     setPrefSaved(false);
 
     // Wire real intake submission into the shared activity event store
@@ -417,20 +429,15 @@ export function RequestChatStage({
     commitAnswer("phone", { ...data, phone: trimmed }, trimmed);
   };
 
-  const handleAuthConfirm = (e: FormEvent) => {
-    e.preventDefault();
-    if (authEmail.trim().length < 5 || !authEmail.includes("@")) {
-      setAuthError("Enter a valid email address to continue.");
-      return;
-    }
-    setAuthError(null);
+  const handleGoToAuth = (route: AppRoute) => {
+    saveRequest(data);
     setAuthModalOpen(false);
-    setStagePhase("confirmed");
-    pushActivityEvent({
-      kind: "confirmed",
-      title: "Booking confirmed",
-      detail: `Confirmed preferences unlocked for ${data.location}.`,
-    });
+    if (onNavigate) {
+      onNavigate(route);
+    } else {
+      window.history.pushState({}, "", route);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
   };
 
   const handleSavePreferences = (e: FormEvent) => {
@@ -478,70 +485,68 @@ export function RequestChatStage({
   const tiles: Array<{
     step: StepId;
     label: string;
+    hint: string;
     value: string;
     filled: boolean;
     editable: boolean;
+    Icon: LucideIcon;
+    wide?: boolean;
   }> = [
     {
       step: "location",
       label: "Location",
-      value: data.location || "e.g. Oda Road, Akure",
+      hint: "Street and area",
+      value: data.location,
       filled: isStepComplete("location", data),
       editable: isStepComplete("location", data),
+      Icon: MapPin,
+      wide: true,
     },
     {
       step: "homeType",
-      label: "Home size",
-      value: data.homeType || "Flat, bungalow or duplex",
+      label: "Home type",
+      hint: "Your kind of home",
+      value: data.homeType,
       filled: isStepComplete("homeType", data),
       editable: isStepComplete("homeType", data),
+      Icon: Home,
     },
     {
       step: "bedrooms",
-      label: "Rooms",
+      label: "Bedrooms",
+      hint: "Room to get it right",
       value: data.bedrooms
         ? data.bedrooms === "1"
           ? "1 bedroom"
           : `${data.bedrooms} bedrooms`
-        : "Not selected",
+        : "",
       filled: isStepComplete("bedrooms", data),
       editable: isStepComplete("bedrooms", data),
+      Icon: BedDouble,
     },
     {
       step: "service",
-      label: "Cleaning type",
-      value: data.service || "Recurring, one-time, deep, or move",
+      label: "Cleaning",
+      hint: "The clean you need",
+      value: data.service,
       filled: isStepComplete("service", data),
       editable: isStepComplete("service", data),
-    },
-    {
-      step: "frequency",
-      label: "Cadence",
-      value:
-        data.service === "Recurring home cleaning"
-          ? data.frequency || "4× or 5× monthly"
-          : data.service
-          ? "Single visit"
-          : "For recurring only",
-      filled:
-        data.service === "Recurring home cleaning"
-          ? isStepComplete("frequency", data)
-          : Boolean(data.service),
-      editable:
-        data.service === "Recurring home cleaning" &&
-        isStepComplete("frequency", data),
+      Icon: Paintbrush,
     },
     {
       step: "phone",
-      label: "Phone / WhatsApp",
-      value: data.phone || "Used only for this booking",
+      label: "Phone number",
+      hint: "Your phone number",
+      value: data.phone,
       filled: isStepComplete("phone", data),
       editable: isStepComplete("phone", data),
+      Icon: Phone,
     },
   ];
+  const tileFilledCount = tiles.filter((t) => t.filled).length;
+  const tileProgressPct = Math.round((tileFilledCount / tiles.length) * 100);
 
   const allComplete = activeSteps.every((s) => isStepComplete(s, data));
-  const progressPct = Math.round((completedCount / activeSteps.length) * 100);
 
   return (
     <>
@@ -581,7 +586,7 @@ export function RequestChatStage({
                         Your request
                       </span>
                       <span className="tabular-nums text-[12px] font-semibold text-[#2c46d1]">
-                        {completedCount}/{activeSteps.length}
+                        {tileFilledCount}/{tiles.length}
                       </span>
                     </div>
                     <span className="flex items-center gap-1 text-[12.5px] font-medium text-[#4a5462]">
@@ -592,24 +597,43 @@ export function RequestChatStage({
 
                   {mobileTilesOpen && (
                     <div className="grid grid-cols-2 gap-2 border-t border-[#e8ecf2] p-3">
-                      {tiles.map((tile) => (
-                        <button
-                          key={tile.step}
-                          type="button"
-                          disabled={!tile.editable}
-                          onClick={() => handleTileClick(tile.step)}
-                          className={`rounded-xl border px-3 py-2 text-left transition-colors ${
-                            tile.filled
-                              ? "cursor-pointer border-[#d5defc] bg-white hover:border-[#2c46d1]/50"
-                              : "cursor-default border-[#e6eaf0] bg-[#f6f7fa]/85 opacity-65"
-                          }`}
-                        >
-                          <p className="text-[11px] font-medium text-[#646e7d]">{tile.label}</p>
-                          <p className="mt-0.5 truncate text-[12.5px] font-semibold text-[#0f1620]">
-                            {tile.value}
-                          </p>
-                        </button>
-                      ))}
+                      {tiles.map((tile) => {
+                        const TileIcon = tile.Icon;
+                        return (
+                          <button
+                            key={tile.step}
+                            type="button"
+                            disabled={!tile.editable}
+                            onClick={() => handleTileClick(tile.step)}
+                            className={`rounded-[14px] border px-3.5 py-3 text-left transition-colors ${
+                              tile.wide ? "col-span-2" : ""
+                            } ${
+                              tile.filled
+                                ? "cursor-pointer border-solid border-[#cbd5f5] bg-white hover:border-[#2c46d1]/60"
+                                : "cursor-default border-dashed border-[#c5cedb] bg-[#f7f8fa]"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#2c3543]">
+                                <TileIcon className="h-3.5 w-3.5 shrink-0 text-[#4a5462]" aria-hidden="true" />
+                                {tile.label}
+                              </span>
+                              {tile.editable && (
+                                <Pencil className="h-3 w-3 shrink-0 text-[#646e7d]" aria-hidden="true" />
+                              )}
+                            </div>
+                            <p
+                              className={`mt-1 truncate text-[13px] ${
+                                tile.filled
+                                  ? "font-semibold text-[#0f1620]"
+                                  : "font-normal text-[#4a5462]"
+                              }`}
+                            >
+                              {tile.filled ? tile.value : tile.hint}
+                            </p>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -874,7 +898,7 @@ export function RequestChatStage({
                       </p>
                     </div>
                     <span className="tabular-nums text-[13px] font-semibold text-[#2c46d1]">
-                      {completedCount} of {activeSteps.length}
+                      {tileFilledCount} of {tiles.length}
                     </span>
                   </div>
 
@@ -883,51 +907,55 @@ export function RequestChatStage({
                     role="progressbar"
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={progressPct}
+                    aria-valuenow={tileProgressPct}
                     aria-label="Request completion"
                   >
                     <div
                       className="h-full rounded-full bg-[#2c46d1] transition-[width] duration-300"
-                      style={{ width: `${progressPct}%` }}
+                      style={{ width: `${tileProgressPct}%` }}
                     />
                   </div>
 
                   <div className="mt-5 grid flex-1 grid-cols-2 content-start gap-3">
                     {tiles.map((tile) => {
-                      const isWide = tile.step === "location" || tile.step === "phone";
+                      const TileIcon = tile.Icon;
                       return (
                         <button
                           key={tile.step}
                           type="button"
                           disabled={!tile.editable}
                           onClick={() => handleTileClick(tile.step)}
-                          className={`group relative rounded-[16px] border p-4 text-left transition-colors ${
-                            isWide ? "col-span-2" : ""
+                          className={`group relative rounded-[16px] border px-4 py-4 text-left transition-colors ${
+                            tile.wide ? "col-span-2" : ""
                           } ${
                             tile.filled
-                              ? "cursor-pointer border-[#d5defc] bg-white hover:border-[#2c46d1]/60"
-                              : "cursor-default border-[#e3e7ee] bg-[#f7f8fa]/75 opacity-65"
+                              ? "cursor-pointer border-solid border-[#c7d3f6] bg-white shadow-[0_4px_14px_-10px_rgba(15,22,32,0.18)] hover:border-[#2c46d1]/65"
+                              : "cursor-default border-dashed border-[#bfc9d8] bg-[#f7f8fa]/90"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[12px] font-medium text-[#646e7d]">
+                            <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-[#2c3543]">
+                              <TileIcon
+                                className={`h-4 w-4 shrink-0 ${
+                                  tile.filled ? "text-[#2c46d1]" : "text-[#4a5462]"
+                                }`}
+                                aria-hidden="true"
+                              />
                               {tile.label}
                             </span>
                             {tile.editable ? (
-                              <Pencil className="h-3.5 w-3.5 text-[#646e7d] group-hover:text-[#2c46d1]" />
-                            ) : tile.filled ? (
-                              <Check className="h-3.5 w-3.5 text-[#2c46d1]" />
+                              <Pencil className="h-3.5 w-3.5 shrink-0 text-[#4a5462] group-hover:text-[#2c46d1]" aria-hidden="true" />
                             ) : null}
                           </div>
 
                           <p
-                            className={`mt-1.5 truncate text-[15px] leading-snug ${
+                            className={`mt-2.5 truncate text-[15px] leading-snug ${
                               tile.filled
                                 ? "font-semibold text-[#0f1620]"
-                                : "font-normal text-[#646e7d]"
+                                : "font-normal text-[#4a5462]"
                             }`}
                           >
-                            {tile.value}
+                            {tile.filled ? tile.value : tile.hint}
                           </p>
                         </button>
                       );
@@ -1174,61 +1202,25 @@ export function RequestChatStage({
             <>
               <DialogTitle className="mt-4">We have found you a cleaner.</DialogTitle>
               <DialogDescription>
-                Log in or sign up to confirm your booking. All your answers are saved across login.
+                Create an account or log in to continue. All your answers stay saved on this device.
               </DialogDescription>
 
-              <div className="mt-5 grid grid-cols-2 gap-1 rounded-[10px] bg-[#eef0f3] p-1">
+              <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={() => setAuthMode("login")}
-                  className={`min-h-[40px] cursor-pointer rounded-[7px] text-[13.5px] font-medium transition-colors ${
-                    authMode === "login" ? "bg-white text-[#0f1620] shadow-xs" : "text-[#4a5462]"
-                  }`}
+                  onClick={() => handleGoToAuth("/sign-up")}
+                  className="castiel-btn min-h-[46px] w-full cursor-pointer rounded-[11px] px-4 py-2.5 text-[14.5px] font-medium"
+                >
+                  Create account
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGoToAuth("/sign-in")}
+                  className="min-h-[46px] w-full cursor-pointer rounded-[11px] border border-[#cfd6e2] bg-white px-4 py-2.5 text-[14.5px] font-medium text-[#0f1620] transition-colors hover:bg-[#f4f6fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c46d1]"
                 >
                   Log in
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthMode("signup")}
-                  className={`min-h-[40px] cursor-pointer rounded-[7px] text-[13.5px] font-medium transition-colors ${
-                    authMode === "signup" ? "bg-white text-[#0f1620] shadow-xs" : "text-[#4a5462]"
-                  }`}
-                >
-                  Sign up
-                </button>
               </div>
-
-              <form onSubmit={handleAuthConfirm} className="mt-4 space-y-3" noValidate>
-                <div>
-                  <label htmlFor="auth-email" className="mb-1 block text-[13px] font-medium text-[#0f1620]">
-                    Email address
-                  </label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    value={authEmail}
-                    onChange={(e) => {
-                      setAuthEmail(e.target.value);
-                      if (authError) setAuthError(null);
-                    }}
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    className="min-h-[44px] w-full rounded-[9px] border border-[#cfd6e2] bg-white px-3.5 text-[14.5px] text-[#0f1620] placeholder:text-[#646e7d] focus:border-[#2c46d1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c46d1]/25"
-                  />
-                  {authError && (
-                    <p className="mt-1.5 text-[12.5px] font-medium text-[#b42318]">
-                      {authError}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  className="castiel-btn min-h-[46px] w-full cursor-pointer px-5 py-2.5 text-[14.5px] font-medium"
-                >
-                  {authMode === "login" ? "Log in & confirm booking" : "Sign up & confirm booking"}
-                </button>
-              </form>
             </>
           )}
         </DialogContent>

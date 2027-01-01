@@ -23,35 +23,64 @@ const LIVING_SLIDES = [
 ];
 
 const AVATAR_CLUSTER = [
-  { src: "/src/assets/images/cleaner_sarah.jpg", alt: "Cleaner portrait" },
-  { src: "/src/assets/images/castiel_cleaner_portrait_one_1798725617591.jpg", alt: "Cleaner portrait" },
-  { src: "/src/assets/images/cleaner_james.jpg", alt: "Cleaner portrait" },
-  { src: "/src/assets/images/castiel_cleaner_portrait_three_1798725617695.jpg", alt: "Cleaner portrait" },
+  {
+    src: "/src/assets/images/avatar_3d_one_1798836056916.jpg",
+    alt: "3D avatar of a Nigerian woman with natural coiled hair",
+    bg: "#e6e3fc",
+    offsetY: "0.08em",
+    sizeEm: "0.94em",
+  },
+  {
+    src: "/src/assets/images/avatar_3d_two_1798836056917.jpg",
+    alt: "3D avatar of a Nigerian man wearing glasses",
+    bg: "#d8eef8",
+    offsetY: "-0.06em",
+    sizeEm: "1.02em",
+  },
+  {
+    src: "/src/assets/images/avatar_3d_three_1798836057232.jpg",
+    alt: "3D avatar of a Nigerian woman with her hair in a bun",
+    bg: "#dbf5e6",
+    offsetY: "-0.05em",
+    sizeEm: "0.98em",
+  },
+  {
+    src: "/src/assets/images/avatar_3d_four_1798836057036.jpg",
+    alt: "3D avatar of a Nigerian man with short twists",
+    bg: "#fdeee1",
+    offsetY: "0.07em",
+    sizeEm: "0.94em",
+  },
 ];
 
 function AvatarClusterPill() {
   return (
     <span
-      className="mx-[0.2em] inline-flex items-center align-[-0.14em]"
-      aria-label="Cleaners on Castiel"
+      className="mx-[0.22em] inline-flex items-center align-[-0.14em]"
+      style={{ lineHeight: 0 }}
+      aria-label="Cleaners and customers on Castiel"
     >
-      <span className="inline-flex -space-x-2.5 sm:-space-x-3">
+      <span className="inline-flex items-center -space-x-[0.24em]">
         {AVATAR_CLUSTER.map((item, idx) => (
           <span
             key={item.src}
-            className="inline-block h-[0.95em] w-[0.95em] overflow-hidden rounded-full bg-[#eef0f3] shadow-[0_6px_14px_rgba(12,18,74,0.34)] ring-2 ring-white/95"
+            className="inline-block shrink-0 overflow-hidden rounded-full shadow-[0_6px_14px_rgba(12,18,74,0.28)] ring-[2.5px] ring-[#7b81ff]"
             style={{
-              zIndex: AVATAR_CLUSTER.length - idx,
-              transform: `translateY(${idx % 2 === 0 ? "-1px" : "2px"})`,
+              width: item.sizeEm,
+              height: item.sizeEm,
+              backgroundColor: item.bg,
+              zIndex: idx === 1 ? 4 : idx === 2 ? 3 : idx === 0 ? 2 : 1,
+              transform: `translateY(${item.offsetY})`,
             }}
           >
             <img
               src={item.src}
               alt={item.alt}
-              width={44}
-              height={44}
+              width={96}
+              height={96}
+              decoding="async"
               referrerPolicy="no-referrer"
-              className="h-full w-full object-cover object-top"
+              className="h-full w-full scale-[1.06] object-cover object-center"
             />
           </span>
         ))}

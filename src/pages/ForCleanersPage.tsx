@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import {
+  ArrowUpRight,
   BadgeCheck,
   Briefcase,
-  ChevronRight,
   Pause,
   Play,
   ShieldCheck,
@@ -20,12 +20,12 @@ const CLEANER_FAQ_ITEMS: FaqItem[] = [
   {
     question: "Who can apply?",
     answer:
-      "Independent residential cleaners and small cleaning teams who want recurring apartment bookings near their preferred neighborhoods can apply. Minimum age and local experience requirements: [CONFIRM].",
+      "Independent residential cleaners and small cleaning teams who want recurring apartment bookings near their preferred neighborhoods can apply.",
   },
   {
     question: "Do agencies qualify?",
     answer:
-      "Yes. Cleaning agencies and multi-person teams can create an account, register their preferred service areas, and complete verification. Team onboarding terms and revenue split: [CONFIRM].",
+      "Yes. Cleaning agencies and multi-person teams can create an account, register their preferred service areas, and complete verification.",
   },
   {
     question: "Why do you need my NIN?",
@@ -35,25 +35,99 @@ const CLEANER_FAQ_ITEMS: FaqItem[] = [
   {
     question: "How are jobs matched?",
     answer:
-      "We pair bookings with verified cleaners based on proximity to the apartment, preferred work days, and whether the job is a recurring 4×/5× monthly plan or a one-time reset. Assignment priority rules: [CONFIRM].",
+      "We pair bookings with verified cleaners based on proximity to the apartment, preferred work days, and whether the job is a recurring 4×/5× monthly plan or a one-time reset.",
   },
   {
     question: "When and how do I get paid?",
     answer:
-      "After a clean is completed, payouts are sent directly to your bank account and tracked inside your dashboard. Exact payout settlement window and fees: [CONFIRM].",
+      "After a clean is completed, payouts are sent directly to your bank account and tracked inside your dashboard.",
   },
   {
     question: "Do I need my own supplies?",
     answer:
-      "Whether cleaners bring basic cleaning supplies or use items provided by the household, and any starter kit options: [CONFIRM].",
+      "You will confirm supply preferences with each household inside your job checklist before arriving for a booking.",
   },
 ];
 
-const PORTRAIT_ONE = "/src/assets/images/castiel_cleaner_portrait_one_1798725617591.jpg";
-const PORTRAIT_TWO = "/src/assets/images/cleaner_james.jpg";
-const PORTRAIT_THREE = "/src/assets/images/castiel_cleaner_portrait_three_1798725617695.jpg";
+// PLACEHOLDER: sample cleaner data — replace with real, consenting cleaners before launch.
+interface CleanerShowcaseTile {
+  name: string;
+  role: string;
+  photo: string;
+  alt: string;
+  verified: boolean;
+  grayscale?: boolean;
+}
 
-const AVATAR_CLUSTER = [PORTRAIT_ONE, PORTRAIT_TWO, PORTRAIT_THREE];
+const CLEANER_PLACEHOLDERS: Record<"mary" | "james" | "titi", CleanerShowcaseTile> = {
+  mary: {
+    name: "Mary",
+    role: "Cleaner",
+    photo: "/src/assets/images/cleaner_mary.jpg",
+    alt: "Mary, residential cleaner",
+    verified: true,
+  },
+  james: {
+    name: "James",
+    role: "Cleaner",
+    photo: "/src/assets/images/cleaner_james.jpg",
+    alt: "James, residential cleaner",
+    verified: true,
+    grayscale: true,
+  },
+  titi: {
+    name: "Titi",
+    role: "Cleaner",
+    photo: "/src/assets/images/castiel_cleaner_portrait_one_1798725617591.jpg",
+    alt: "Titi, residential cleaner",
+    verified: true,
+  },
+};
+
+const AVATAR_CLUSTER = [
+  CLEANER_PLACEHOLDERS.mary.photo,
+  CLEANER_PLACEHOLDERS.james.photo,
+  CLEANER_PLACEHOLDERS.titi.photo,
+];
+
+function CleanerPhotoTile({
+  cleaner,
+  className = "",
+}: {
+  cleaner: CleanerShowcaseTile;
+  className?: string;
+}) {
+  return (
+    <article
+      className={`relative overflow-hidden rounded-[16px] bg-[#1b1f27] sm:rounded-[20px] ${className}`}
+    >
+      <img
+        src={cleaner.photo}
+        alt={cleaner.alt}
+        referrerPolicy="no-referrer"
+        className={`h-full w-full object-cover object-top ${
+          cleaner.grayscale ? "grayscale contrast-[1.06]" : ""
+        }`}
+      />
+      <div className="absolute bottom-2.5 left-0 max-w-[92%] rounded-r-full bg-white/95 py-1.5 pl-2.5 pr-3 shadow-[0_6px_18px_-8px_rgba(15,22,32,0.32)] sm:bottom-3.5 sm:py-2 sm:pl-3.5 sm:pr-4">
+        <div className="flex items-center gap-1">
+          <p className="truncate text-[12px] font-semibold leading-tight text-[#0f1620] sm:text-[13.5px]">
+            {cleaner.name}
+          </p>
+          {cleaner.verified && (
+            <BadgeCheck
+              className="h-3.5 w-3.5 shrink-0 text-[#2c46d1] sm:h-4 sm:w-4"
+              aria-label="Verified cleaner"
+            />
+          )}
+        </div>
+        <p className="truncate text-[12px] leading-tight text-[#4a5462] sm:text-[12px]">
+          {cleaner.role}
+        </p>
+      </div>
+    </article>
+  );
+}
 
 const HOW_IT_WORKS_CARDS = [
   {
@@ -153,7 +227,7 @@ export function ForCleanersPage({
                 className="castiel-btn inline-flex min-h-[48px] cursor-pointer items-center gap-2 whitespace-nowrap px-6 py-3 text-[15px] font-medium"
               >
                 Apply to be a cleaner
-                <ChevronRight className="h-4 w-4 stroke-[2.25]" />
+                <ArrowUpRight className="h-4 w-4 stroke-[2.25]" />
               </button>
 
               <div className="flex items-center">
@@ -178,88 +252,66 @@ export function ForCleanersPage({
             </div>
           </div>
 
-          {/* Right column: 2-row × 3-column uneven bento */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
-            {/* Column 1 */}
-            <div className="flex flex-col gap-4">
-              <article className="relative h-[265px] overflow-hidden rounded-[20px] bg-[#eef0f3]">
-                <img
-                  src={PORTRAIT_ONE}
-                  alt="Titi, home cleaning specialist"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top"
-                />
-                <div className="absolute bottom-0 left-0 inline-flex items-center gap-2 rounded-tr-[16px] bg-white px-3.5 py-2.5 pr-4">
-                  <div>
-                    <p className="text-[13px] font-semibold leading-tight text-[#0f1620]">Titi</p>
-                    <p className="text-[11.5px] text-[#4a5462]">Home cleaner</p>
-                  </div>
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#0f1620]" aria-hidden="true" />
-                </div>
-              </article>
+          {/* Right column: 3 unequal columns (34 / 29 / 27), 2 rows, kept 3-col on mobile (ref 3 & ref 9) */}
+          <div className="grid h-[410px] grid-cols-[34fr_29fr_27fr] gap-2 sm:h-[465px] sm:gap-3.5 lg:col-span-7 lg:h-[480px]">
+            {/* Column 1: Mary (tall) + Lilac card */}
+            <div className="flex min-w-0 flex-col gap-2 sm:gap-3.5">
+              <CleanerPhotoTile cleaner={CLEANER_PLACEHOLDERS.mary} className="min-h-0 flex-[1.35]" />
 
-              <article className="mesh-fallback-indigo flex min-h-[168px] flex-col justify-between rounded-[20px] p-5 text-[#0f1620]">
-                <h2 className="font-display text-[19px] font-semibold leading-tight tracking-[-0.02em]">
-                  Trusted homes near you
+              <article className="relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-[16px] bg-[#e6dcf8] p-2.5 text-[#0f1620] sm:rounded-[20px] sm:p-4 lg:p-5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full border-[14px] border-[#ffffff]/45 sm:-top-10 sm:-right-10 sm:h-32 sm:w-32 sm:border-[18px]"
+                />
+                <h2 className="font-display relative z-10 text-[13px] font-semibold leading-[1.12] tracking-[-0.02em] sm:text-[18px] lg:text-[20px]">
+                  Your days.
+                  <br />
+                  Your rhythm.
                 </h2>
-                <p className="mt-3 text-[13.5px] leading-snug text-[#1e293b]">
-                  Work in verified apartments across your chosen neighborhood.
+                <p className="relative z-10 text-[12px] leading-[1.28] text-[#1f1a33] sm:text-[13.5px]">
+                  Choose your own working days.
                 </p>
               </article>
             </div>
 
-            {/* Column 2 */}
-            <div className="flex flex-col gap-4">
-              <article className="mesh-fallback-green flex min-h-[178px] flex-col justify-between rounded-[20px] p-5 text-[#0f1620]">
-                <h2 className="font-display text-[19px] font-semibold leading-tight tracking-[-0.02em]">
-                  Flexible weekly days
+            {/* Column 2: Sage card + James (tall) */}
+            <div className="flex min-w-0 flex-col gap-2 sm:gap-3.5">
+              <article className="relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-[16px] bg-[#dff2e0] p-2.5 text-[#0f1620] sm:rounded-[20px] sm:p-4 lg:p-5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-32 sm:w-32"
+                  style={{
+                    background:
+                      "conic-gradient(from 0deg, rgba(114, 168, 120, 0.24) 0deg 270deg, rgba(114, 168, 120, 0.06) 270deg 360deg)",
+                  }}
+                />
+                <h2 className="font-display relative z-10 text-[13px] font-semibold leading-[1.12] tracking-[-0.02em] sm:text-[18px] lg:text-[20px]">
+                  Closer to your next job.
                 </h2>
-                <p className="mt-3 text-[13.5px] leading-snug text-[#143322]">
-                  Pick the days you accept bookings and build recurring clients.
+                <p className="relative z-10 text-[12px] leading-[1.28] text-[#16301a] sm:text-[13.5px]">
+                  Get matched with homes near you.
                 </p>
               </article>
 
-              <article className="relative h-[255px] overflow-hidden rounded-[20px] bg-[#eef0f3]">
-                <img
-                  src={PORTRAIT_TWO}
-                  alt="James, deep cleaning specialist"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top"
-                />
-                <div className="absolute bottom-0 left-0 inline-flex items-center gap-2 rounded-tr-[16px] bg-white px-3.5 py-2.5 pr-4">
-                  <div>
-                    <p className="text-[13px] font-semibold leading-tight text-[#0f1620]">James</p>
-                    <p className="text-[11.5px] text-[#4a5462]">Deep clean lead</p>
-                  </div>
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#0f1620]" aria-hidden="true" />
-                </div>
-              </article>
+              <CleanerPhotoTile cleaner={CLEANER_PLACEHOLDERS.james} className="min-h-0 flex-[1.32]" />
             </div>
 
-            {/* Column 3 */}
-            <div className="flex flex-col gap-4">
-              <article className="relative h-[215px] overflow-hidden rounded-[20px] bg-[#eef0f3]">
-                <img
-                  src={PORTRAIT_THREE}
-                  alt="Tammy, agency team lead"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top"
-                />
-                <div className="absolute bottom-0 left-0 inline-flex items-center gap-2 rounded-tr-[16px] bg-white px-3.5 py-2.5 pr-4">
-                  <div>
-                    <p className="text-[13px] font-semibold leading-tight text-[#0f1620]">Tammy</p>
-                    <p className="text-[11.5px] text-[#4a5462]">Team lead</p>
-                  </div>
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#0f1620]" aria-hidden="true" />
-                </div>
-              </article>
+            {/* Column 3: Titi (shorter) + Peach card (tall) */}
+            <div className="flex min-w-0 flex-col gap-2 sm:gap-3.5">
+              <CleanerPhotoTile cleaner={CLEANER_PLACEHOLDERS.titi} className="min-h-0 flex-[0.88]" />
 
-              <article className="mesh-fallback-pink flex min-h-[218px] flex-col justify-between rounded-[20px] p-5 text-[#0f1620]">
-                <h2 className="font-display text-[19px] font-semibold leading-tight tracking-[-0.02em]">
-                  Clear payouts after each clean
+              <article className="relative flex min-h-0 flex-[1.42] flex-col justify-between overflow-hidden rounded-[16px] bg-[#fbd9be] p-2.5 text-[#0f1620] sm:rounded-[20px] sm:p-4 lg:p-5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-10 -right-7 h-32 w-16 rounded-full border-[10px] border-[#d99d73]/28 sm:top-12 sm:-right-8 sm:h-44 sm:w-24 sm:border-[14px]"
+                />
+                <h2 className="font-display relative z-10 text-[13px] font-semibold leading-[1.12] tracking-[-0.02em] sm:text-[18px] lg:text-[20px]">
+                  Not on
+                  <br />
+                  your own.
                 </h2>
-                <p className="mt-3 text-[13.5px] leading-snug text-[#45132b]">
-                  See job details up front and receive earnings directly after completion.
+                <p className="relative z-10 text-[12px] leading-[1.28] text-[#3a200d] sm:text-[13.5px]">
+                  A team that verifies and supports its cleaners.
                 </p>
               </article>
             </div>

@@ -53,3 +53,21 @@ Note: Amber/beige grounds are excluded. Gradients are strictly scoped to the des
 - `/company/contact` — Dedicated contact page (inline Cal.com calendar, Email, Instagram, Phone, WhatsApp, optional message form)
 - `/legal/privacy` — Privacy policy
 - `/legal/terms` — Terms of service
+- `/become-a-partner` — Partner/investor page (ash/white/ash crosshair bands, contour hero, dark thesis card beside bright home placeholder, 3 animated MeshGradient overview cards)
+
+## Final Front-End Rules
+
+### Always
+- Headings in **Bricolage Grotesque** (`--font-display`); all other text in **Outfit** (`--font-sans` / `--font-body`).
+- Keep the existing brand colours, spacing, radii, button styles, sticky glass navbar, and gradient footer.
+- Use real photos of Nigerian or Black people stored locally in the repo with sources recorded in `docs/design/CREDITS.md`. Do not hotlink.
+- Keep motion subtle and smooth, and respect `prefers-reduced-motion`.
+- Verify every layout change at `390px`, `768px`, and `1440px`.
+
+### Never
+- No emojis, sparkle icons, or small eyebrow labels above headings.
+- No AI-generated photos of people. Only the 3D avatars and 3D icons are generated art.
+- No invented statistics, reviews, partners, or investment figures.
+- No visible `[CONFIRM]` text on any page. Hide unknown details and track them in `docs/design/TODO.md`.
+- Do not redesign, rename, or remove approved sections outside explicit briefs.
+

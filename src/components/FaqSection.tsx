@@ -75,7 +75,7 @@ export function FaqSection({
               Reach our team by phone, social channels, or Calendly.
             </p>
             <a
-              href="/company/contact"
+              href="/company#speak-with-us"
               onClick={(e) => {
                 e.preventDefault();
                 onContactNavigate();

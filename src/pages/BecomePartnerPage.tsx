@@ -1,23 +1,56 @@
-import { ArrowUpRight, TrendingUp, User } from "lucide-react";
+import React, { Component, useEffect, useState } from "react";
+import { MeshGradient } from "@paper-design/shaders-react";
+import { ArrowUpRight, Check, MapPin, ShieldCheck } from "lucide-react";
 import { CASTIEL_CONFIG } from "../lib/config";
+import { GridCrosshairFrame } from "../components/GridCrosshair";
 
-const INVESTOR_CARDS = [
-  {
-    title: "The problem",
-    body: "Households in Nigerian cities still rely on informal referrals and unverified contacts for recurring apartment cleaning—dealing with missed visits, inconsistent standards, and safety concerns. On the other side, dependable cleaners and small teams lack steady, predictable monthly income.",
-    note: "Verified city-level market sizing: [CONFIRM]",
-  },
-  {
-    title: "What we are building",
-    body: "Castiel pairs households on 4× and 5× monthly subscriptions—plus one-time, deep, and move-in cleans—with NIN-verified independent cleaners and local agencies near them. Clear checklists, recurring schedules, and direct payouts make both sides more dependable.",
-    note: "Active households & retention figures: [CONFIRM]",
-  },
-  {
-    title: "Where investment goes",
-    body: "Capital goes toward cleaner verification and onboarding capacity, local city operations, matching and payout reliability, and expanding into additional Nigerian neighborhoods with disciplined unit economics.",
-    note: "Target round size & allocation breakdown: [CONFIRM]",
-  },
-];
+interface ShaderErrorBoundaryState {
+  hasError: boolean;
+}
+
+class ShaderErrorBoundary extends Component<
+  { fallbackClass: string; children: React.ReactNode },
+  ShaderErrorBoundaryState
+> {
+  state: ShaderErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ShaderErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <div className={`absolute inset-0 ${this.props.fallbackClass}`} />;
+    }
+    return this.props.children;
+  }
+}
+
+function CardShaderBackdrop({
+  colors,
+  fallbackClass,
+  speed,
+}: {
+  colors: string[];
+  fallbackClass: string;
+  speed: number;
+}) {
+  return (
+    <div className={`absolute inset-0 ${fallbackClass}`} aria-hidden="true">
+      <ShaderErrorBoundary fallbackClass={fallbackClass}>
+        <MeshGradient
+          colors={colors}
+          distortion={0.72}
+          swirl={0.2}
+          grainMixer={0.16}
+          grainOverlay={0.1}
+          speed={speed}
+          style={{ width: "100%", height: "100%" }}
+        />
+      </ShaderErrorBoundary>
+    </div>
+  );
+}
 
 function BookCallButton({ className = "" }: { className?: string }) {
   return (
@@ -25,140 +58,383 @@ function BookCallButton({ className = "" }: { className?: string }) {
       href={CASTIEL_CONFIG.contact.calendlyHref}
       target="_blank"
       rel="noreferrer"
-      className={`castiel-btn inline-flex min-h-[48px] items-center gap-2.5 whitespace-nowrap px-6 py-3 text-[15px] font-medium ${className}`}
+      className={`castiel-btn inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap px-6 py-3 text-[15px] font-medium ${className}`}
     >
       Book a call
-      <span
-        aria-hidden="true"
-        className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0f1620] text-white"
-      >
-        <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.4]" />
-      </span>
+      <ArrowUpRight className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
     </a>
   );
 }
 
-export function BecomePartnerPage() {
-  const leadFounder = CASTIEL_CONFIG.founders[0];
+function FourPointStar({
+  className = "",
+  fill = "#ffffff",
+}: {
+  className?: string;
+  fill?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+    >
+      <path
+        d="M14 2 C15.2 9.4 18.6 12.8 26 14 C18.6 15.2 15.2 18.6 14 26 C12.8 18.6 9.4 15.2 2 14 C9.4 12.8 12.8 9.4 14 2 Z"
+        fill={fill}
+        stroke="#0f1620"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const PROBLEM_ITEMS = [
+  "Missed visits & unverified contacts",
+  "Inconsistent cleaning quality",
+  "Irregular cleaner income",
+];
+
+function ProblemAnimatedPreview({ active }: { active: boolean }) {
+  const [highlightIdx, setHighlightIdx] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => {
+      setHighlightIdx((prev) => (prev + 1) % PROBLEM_ITEMS.length);
+    }, 1800);
+    return () => window.clearInterval(timer);
+  }, [active]);
 
   return (
-    <main id="top" className="bg-[#f7f8fa]">
-      {/* Section 1: Centered hero modeled on Aelixa reference (no eyebrows, no logo strip, no yellow) */}
-      <section className="mx-auto max-w-[1180px] px-5 pt-20 pb-20 text-center sm:px-8 sm:pt-28 sm:pb-24">
-        <h1 className="font-display mx-auto max-w-[18ch] text-balance text-[clamp(2.45rem,5.4vw,4.35rem)] font-semibold leading-[1.06] tracking-[-0.038em] text-[#0f1620]">
-          Help us build home care{" "}
-          <span className="text-[#646e7d]">
-            people can depend on{" "}
-            <span
-              aria-hidden="true"
-              className="inline-flex h-[0.76em] w-[0.76em] translate-y-[-0.06em] items-center justify-center rounded-[10px] bg-[#5258f2] align-middle text-white shadow-[0_10px_24px_-10px_rgba(82,88,242,0.55)]"
+    <div className="relative z-10 w-full max-w-[265px] rounded-2xl border border-white/85 bg-white/95 p-4 shadow-[0_18px_40px_-14px_rgba(76,29,149,0.28)]">
+      <div className="flex items-center justify-between text-[12px] font-semibold text-[#0f1620]">
+        <span>Informal bookings</span>
+        <span className="text-[11px] font-medium text-[#7c3aed]">Today</span>
+      </div>
+      <ul className="mt-3 space-y-2">
+        {PROBLEM_ITEMS.map((item, idx) => {
+          const isCurrent = idx === highlightIdx;
+          return (
+            <li
+              key={item}
+              className={`rounded-lg px-2.5 py-2 text-[12px] leading-snug transition-colors duration-300 ${
+                isCurrent
+                  ? "bg-[#e5dcff] font-medium text-[#0f1620]"
+                  : "bg-[#f4f6fa] text-[#4a5462]"
+              }`}
             >
-              <TrendingUp className="h-[0.52em] w-[0.52em] stroke-[2.4]" />
+              {item}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+const BUILDING_PILLARS = ["NIN verification", "Recurring schedules", "Direct payouts"];
+
+function BuildingAnimatedPreview({ active }: { active: boolean }) {
+  const [doneCount, setDoneCount] = useState(BUILDING_PILLARS.length);
+
+  useEffect(() => {
+    if (!active) return;
+    setDoneCount(1);
+    const timer = window.setInterval(() => {
+      setDoneCount((prev) => (prev >= BUILDING_PILLARS.length ? 1 : prev + 1));
+    }, 1350);
+    return () => window.clearInterval(timer);
+  }, [active]);
+
+  return (
+    <div className="relative z-10 w-full max-w-[265px] rounded-2xl border border-white/85 bg-white/95 p-4 shadow-[0_18px_40px_-14px_rgba(17,94,89,0.28)]">
+      <div className="flex items-center gap-2 text-[12px] font-semibold text-[#0f1620]">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#e6faf8] text-[#0f766e]">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <span>Castiel operating loop</span>
+      </div>
+      <ul className="mt-3 space-y-2">
+        {BUILDING_PILLARS.map((label, idx) => {
+          const checked = idx < doneCount;
+          return (
+            <li
+              key={label}
+              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors duration-200 ${
+                checked ? "bg-[#e6faf8] text-[#0f1620]" : "bg-[#f4f6fa] text-[#4a5462]"
+              }`}
+            >
+              <span
+                className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border ${
+                  checked
+                    ? "border-[#0d9488] bg-[#0d9488] text-white"
+                    : "border-[#cfd6e2] bg-white"
+                }`}
+              >
+                {checked && <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />}
+              </span>
+              <span className={checked ? "font-medium" : ""}>{label}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+const ALLOCATION_ROWS = [
+  { label: "Cleaner verification", detail: "Onboarding & checks" },
+  { label: "Local city ops", detail: "Neighborhood coverage" },
+  { label: "Matching & payouts", detail: "Platform reliability" },
+];
+
+function InvestmentAnimatedPreview({ active }: { active: boolean }) {
+  const [focusIdx, setFocusIdx] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => {
+      setFocusIdx((prev) => (prev + 1) % ALLOCATION_ROWS.length);
+    }, 1700);
+    return () => window.clearInterval(timer);
+  }, [active]);
+
+  return (
+    <div className="relative z-10 w-full max-w-[265px] rounded-2xl border border-white/85 bg-white/95 p-4 shadow-[0_18px_40px_-14px_rgba(146,64,14,0.25)]">
+      <div className="flex items-center gap-2 text-[12px] font-semibold text-[#0f1620]">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#fef3c7] text-[#b45309]">
+          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <span>Deployment focus</span>
+      </div>
+      <div className="mt-3 space-y-2">
+        {ALLOCATION_ROWS.map((row, idx) => {
+          const isFocused = idx === focusIdx;
+          return (
+            <div
+              key={row.label}
+              className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[12px] transition-colors duration-300 ${
+                isFocused
+                  ? "bg-[#fed7aa] text-[#0f1620]"
+                  : "bg-[#f4f6fa] text-[#4a5462]"
+              }`}
+            >
+              <span className={isFocused ? "font-semibold" : "font-medium"}>{row.label}</span>
+              <span className="text-[11px] text-[#4a5462]">{row.detail}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function BecomePartnerPage() {
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const animationsActive = !reducedMotion;
+  const shaderSpeed = animationsActive ? 0.18 : 0;
+
+  return (
+    <main id="top" className="overflow-x-clip">
+      {/* Section 1: Centered hero on ash (#f7f8fa) with faint contour-line background */}
+      <section className="relative overflow-hidden border-b border-[#dfe4ec] bg-[#f7f8fa]">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 520"
+          preserveAspectRatio="xMidYMid slice"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.42]"
+          fill="none"
+        >
+          <path
+            d="M-80 120 C 180 40, 320 220, 620 140 C 890 68, 1080 210, 1520 90"
+            stroke="#cbd5e1"
+            strokeWidth="1"
+          />
+          <path
+            d="M-60 210 C 210 140, 390 310, 700 220 C 980 138, 1180 290, 1500 180"
+            stroke="#d5dde8"
+            strokeWidth="1"
+          />
+          <path
+            d="M-40 310 C 260 230, 440 400, 760 320 C 1030 250, 1210 380, 1510 285"
+            stroke="#cbd5e1"
+            strokeWidth="1"
+          />
+          <path
+            d="M-60 415 C 240 340, 500 470, 820 405 C 1080 350, 1240 460, 1520 395"
+            stroke="#d5dde8"
+            strokeWidth="1"
+          />
+          <ellipse cx="118" cy="145" rx="140" ry="72" stroke="#d9e1ec" strokeWidth="0.9" />
+          <ellipse cx="1320" cy="360" rx="175" ry="96" stroke="#d9e1ec" strokeWidth="0.9" />
+        </svg>
+
+        <div className="relative mx-auto max-w-[1180px] border-x border-[#dfe4ec] px-5 pt-20 pb-20 text-center sm:px-8 sm:pt-28 sm:pb-24">
+          <GridCrosshairFrame corners={["bl", "br"]} />
+
+          <FourPointStar
+            fill="#d9f9e6"
+            className="pointer-events-none absolute top-14 left-6 hidden h-6 w-6 md:block lg:left-14"
+          />
+          <FourPointStar
+            fill="#e6e4ff"
+            className="pointer-events-none absolute bottom-16 left-10 hidden h-7 w-7 md:block lg:left-24"
+          />
+          <FourPointStar
+            fill="#ffe5d0"
+            className="pointer-events-none absolute top-16 right-8 hidden h-7 w-7 md:block lg:right-20"
+          />
+          <FourPointStar
+            fill="#d9f9e6"
+            className="pointer-events-none absolute bottom-20 right-10 hidden h-5 w-5 md:block lg:right-32"
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 92 50"
+            className="pointer-events-none absolute bottom-10 right-6 hidden h-10 w-20 text-[#0f1620]/65 lg:block"
+            fill="none"
+          >
+            <path
+              d="M8 38 C 18 14, 34 44, 46 20 C 56 4, 70 30, 84 12"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+            <circle cx="8" cy="40" r="3" fill="#ffffff" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 80 42"
+            className="pointer-events-none absolute top-28 left-12 hidden h-8 w-16 text-[#0f1620]/50 lg:block"
+            fill="none"
+          >
+            <path
+              d="M6 26 C 24 8, 42 36, 72 14"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+            />
+          </svg>
+
+          <h1 className="font-display relative mx-auto max-w-[17ch] text-balance text-[clamp(2.45rem,5.2vw,4.25rem)] font-semibold leading-[1.09] tracking-[-0.036em] text-[#0f1620]">
+            Help us build{" "}
+            <span className="relative inline-block whitespace-nowrap">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-[-0.06em] bottom-[0.06em] h-[0.38em] rounded-[4px] bg-[#78e4a4]"
+              />
+              <span className="relative">home care</span>
+            </span>{" "}
+            people can{" "}
+            <span className="relative inline-block whitespace-nowrap">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-[-0.06em] bottom-[0.06em] h-[0.38em] rounded-[4px] bg-[#78e4a4]"
+              />
+              <span className="relative">depend on</span>
             </span>
-          </span>
-        </h1>
+          </h1>
 
-        <p className="mx-auto mt-6 max-w-[52ch] text-pretty text-[16.5px] leading-[1.6] text-[#4a5462] sm:text-[17.5px]">
-          We are partnering with angel and venture investors who want to back dependable recurring home services across Nigerian cities.
-        </p>
+          <p className="relative mx-auto mt-6 max-w-[52ch] text-pretty text-[16.5px] leading-[1.6] text-[#4a5462] sm:text-[17.5px]">
+            We are partnering with angel and venture investors who want to back dependable recurring home services across Nigerian cities.
+          </p>
 
-        <div className="mt-9 flex justify-center">
-          <BookCallButton />
+          <div className="relative mt-9 flex justify-center">
+            <BookCallButton />
+          </div>
         </div>
       </section>
 
-      {/* Section 2: Two large cards — dark thesis card + real founder photo slot with 2 small fact tiles */}
-      <section className="mx-auto max-w-[1180px] px-5 pb-16 sm:px-8 sm:pb-24">
-        <div className="grid gap-6 lg:grid-cols-12">
-          <article className="flex flex-col justify-between rounded-[24px] bg-[#0f1620] p-7 text-white shadow-[0_24px_60px_-28px_rgba(15,22,32,0.45)] sm:p-10 lg:col-span-7">
-            <div>
-              <h2 className="font-display max-w-[16ch] text-balance text-[clamp(1.85rem,3.4vw,2.65rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-white">
-                Why we are building Castiel
-              </h2>
-              <div className="mt-6 space-y-4 text-[16px] leading-[1.68] text-[#cbd5e1] sm:text-[17px]">
-                <p>
-                  Home cleaning in Nigeria is a high-frequency household need, yet most bookings still happen through fragile word-of-mouth chats with no clear standard, no identity checks, and no predictable schedule.
-                </p>
-                <p>
-                  We believe recurring subscriptions change the economics for everyone: households get the same reliable care each month without repeating themselves, and cleaners gain steadier, safer work close to home.
-                </p>
-                <p>
-                  We are focused on operational quality first—city by city, neighborhood by neighborhood—before scaling broadly.
-                </p>
-              </div>
-            </div>
+      {/* Section 2 (directly following hero): 3 animated MeshGradient cards (violet, teal, amber) */}
+      <section className="bg-white" aria-label="Investment overview">
+        <div className="relative mx-auto max-w-[1180px] border-x border-[#dfe4ec] px-5 pt-16 pb-14 sm:px-8 sm:pt-20 sm:pb-16">
+          <GridCrosshairFrame corners={["bl", "br"]} />
 
-            <div className="mt-8 border-t border-white/12 pt-5 text-[14px] text-[#94a3b8]">
-              Stage &amp; raising details: [CONFIRM]
-            </div>
-          </article>
-
-          <article className="flex flex-col overflow-hidden rounded-[24px] border border-[#dfe4ec] bg-white p-5 shadow-[0_18px_48px_-26px_rgba(15,22,32,0.18)] sm:p-6 lg:col-span-5">
-            <div className="relative flex-1 min-h-[280px] overflow-hidden rounded-[18px] bg-[#eef0f3]">
-              {leadFounder.photoSrc ? (
-                <img
-                  src={leadFounder.photoSrc}
-                  alt={`${leadFounder.name}, ${leadFounder.role} at Castiel`}
-                  className="h-full w-full object-cover object-top"
+          <div className="grid gap-6 md:grid-cols-3">
+            {/* The problem (Violet) */}
+            <article className="flex flex-col overflow-hidden rounded-[20px] border border-[#e6e9ef] bg-[#f4f5f7] shadow-[0_14px_36px_-24px_rgba(15,22,32,0.16)]">
+              <div className="relative bg-[#f4f5f7] px-6 pt-6 pb-5">
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-[#7c3aed]"
                 />
-              ) : (
-                <div className="flex h-full min-h-[280px] w-full flex-col items-center justify-center px-6 text-center text-[#646e7d]">
-                  <User className="h-14 w-14 stroke-[1.35] opacity-60" aria-hidden="true" />
-                  <p className="mt-3 font-display text-[17px] font-semibold text-[#0f1620]">
-                    {leadFounder.name}
-                  </p>
-                  <p className="mt-0.5 text-[13.5px] text-[#4a5462]">{leadFounder.role}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <div className="rounded-[16px] border border-[#dfe4ec] bg-[#f7f8fa] p-4">
-                <p className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[#0f1620]">
-                  [CONFIRM]
-                </p>
-                <p className="mt-1 text-[13px] leading-snug text-[#4a5462]">
-                  Cities currently operating
-                </p>
-              </div>
-              <div className="rounded-[16px] border border-[#dfe4ec] bg-[#f7f8fa] p-4">
-                <p className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[#0f1620]">
-                  [CONFIRM]
-                </p>
-                <p className="mt-1 text-[13px] leading-snug text-[#4a5462]">
-                  Verified cleaners &amp; active plans
-                </p>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      {/* Section 3: Three cards + Book a call */}
-      <section className="mx-auto max-w-[1180px] px-5 pb-20 sm:px-8 sm:pb-28">
-        <div className="grid gap-6 md:grid-cols-3">
-          {INVESTOR_CARDS.map((card) => (
-            <article
-              key={card.title}
-              className="flex flex-col justify-between rounded-[22px] border border-[#dfe4ec] bg-white p-6 shadow-[0_14px_36px_-24px_rgba(15,22,32,0.14)] sm:p-7"
-            >
-              <div>
-                <h2 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.025em] text-[#0f1620]">
-                  {card.title}
+                <h2 className="font-display pr-6 text-[21px] font-semibold leading-tight tracking-[-0.02em] text-[#0f1620]">
+                  The problem
                 </h2>
-                <p className="mt-3.5 text-[15px] leading-[1.65] text-[#4a5462]">
-                  {card.body}
+                <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#4a5462]">
+                  Households still rely on informal referrals and unverified contacts for recurring apartment cleaning, while dependable cleaners lack steady monthly income.
                 </p>
               </div>
-              <p className="mt-6 border-t border-[#eef0f3] pt-4 text-[13px] font-medium text-[#646e7d]">
-                {card.note}
-              </p>
+              <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden p-5">
+                <CardShaderBackdrop
+                  colors={["#f5f3ff", "#c4b5fd", "#7c3aed", "#ede9fe"]}
+                  fallbackClass="mesh-fallback-violet"
+                  speed={shaderSpeed}
+                />
+                <ProblemAnimatedPreview active={animationsActive} />
+              </div>
             </article>
-          ))}
-        </div>
 
-        <div className="mt-12 flex justify-center">
-          <BookCallButton />
+            {/* What we are building (Teal) */}
+            <article className="flex flex-col overflow-hidden rounded-[20px] border border-[#e6e9ef] bg-[#f4f5f7] shadow-[0_14px_36px_-24px_rgba(15,22,32,0.16)]">
+              <div className="relative bg-[#f4f5f7] px-6 pt-6 pb-5">
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-[#0d9488]"
+                />
+                <h2 className="font-display pr-6 text-[21px] font-semibold leading-tight tracking-[-0.02em] text-[#0f1620]">
+                  What we are building
+                </h2>
+                <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#4a5462]">
+                  Castiel pairs households on 4× and 5× monthly plans—plus one-time, deep, and move-in cleans—with NIN-verified independent cleaners and local agencies.
+                </p>
+              </div>
+              <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden p-5">
+                <CardShaderBackdrop
+                  colors={["#f0fdfa", "#5eead4", "#0d9488", "#ccfbf1"]}
+                  fallbackClass="mesh-fallback-teal"
+                  speed={shaderSpeed}
+                />
+                <BuildingAnimatedPreview active={animationsActive} />
+              </div>
+            </article>
+
+            {/* Where investment goes (Amber) */}
+            <article className="flex flex-col overflow-hidden rounded-[20px] border border-[#e6e9ef] bg-[#f4f5f7] shadow-[0_14px_36px_-24px_rgba(15,22,32,0.16)]">
+              <div className="relative bg-[#f4f5f7] px-6 pt-6 pb-5">
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3.5 right-3.5 h-3 w-3 rounded-[3px] bg-[#d97706]"
+                />
+                <h2 className="font-display pr-6 text-[21px] font-semibold leading-tight tracking-[-0.02em] text-[#0f1620]">
+                  Where investment goes
+                </h2>
+                <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#4a5462]">
+                  Capital funds cleaner verification and onboarding capacity, local city operations, matching and payout reliability, and neighborhood expansion.
+                </p>
+              </div>
+              <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden p-5">
+                <CardShaderBackdrop
+                  colors={["#fffbeb", "#fcd34d", "#d97706", "#fef3c7"]}
+                  fallbackClass="mesh-fallback-amber"
+                  speed={shaderSpeed}
+                />
+                <InvestmentAnimatedPreview active={animationsActive} />
+              </div>
+            </article>
+          </div>
         </div>
       </section>
     </main>

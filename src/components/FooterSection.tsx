@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
-import { Instagram, Linkedin } from "lucide-react";
-import { CastielMark } from "./BrandMark";
+import { Instagram } from "lucide-react";
+import { CastielMark, LinkedInMark } from "./BrandMark";
 import { FooterGradient } from "./FooterGradient";
 import type { AppRoute } from "./Navbar";
 import { CASTIEL_CONFIG } from "../lib/config";
@@ -73,7 +73,7 @@ export function FooterSection({
                 aria-label="Castiel on LinkedIn"
                 className="flex h-10 w-10 items-center justify-center rounded-lg text-[#d9d8ff] transition-colors hover:bg-white/10 hover:text-white"
               >
-                <Linkedin className="h-4.5 w-4.5" aria-hidden="true" />
+                <LinkedInMark className="h-4 w-4" />
               </a>
             </div>
           </div>
@@ -196,13 +196,15 @@ export function FooterSection({
       {/* Enormous edge-to-edge CASTIEL wordmark in #07071a over pale lavender bottom */}
       <div
         aria-hidden="true"
-        className="relative z-10 w-full select-none overflow-hidden px-2 pt-3 pb-1 leading-none sm:px-4"
+        className="relative z-10 w-full select-none overflow-x-clip px-2 pt-3 pb-2 leading-none sm:px-4"
       >
         <p
-          className="font-display text-center font-bold uppercase tracking-[-0.045em] text-[#07071a]"
+          className="font-display whitespace-nowrap text-center font-bold uppercase tracking-[-0.045em] text-[#07071a]"
           style={{
-            fontSize: "clamp(4.2rem, 23vw, 24rem)",
-            lineHeight: 0.82,
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(4.2rem, 22vw, 20.5rem)",
+            lineHeight: 0.86,
+            opacity: "var(--footer-wordmark-opacity)",
           }}
         >
           CASTIEL

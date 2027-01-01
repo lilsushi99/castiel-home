@@ -36,7 +36,7 @@ export function SpeakWithUsSection({
   return (
     <section
       id={id}
-      className="border-y border-[#dfe4ec] bg-white"
+      className="scroll-mt-[76px] border-y border-[#dfe4ec] bg-white"
     >
       <div className="mx-auto max-w-[1180px] border-x border-[#dfe4ec]">
         {/* Header band framed with corner + crosshairs */}
@@ -47,7 +47,7 @@ export function SpeakWithUsSection({
             Speak with us
           </Heading>
           <p className="mx-auto mt-4 max-w-[46ch] text-pretty text-[16px] leading-[1.6] text-[#4a5462]">
-            Schedule a call with our team for home cleaning plans, estate partnerships, or investment inquiries, or message us directly below.
+            Schedule a call with our team for home cleaning plans, estate partnerships, or investment inquiries.
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3">

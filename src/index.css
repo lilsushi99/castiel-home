@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+}
+
 :root {
   --bg: #f7f8fa;
   --text: #0f1620;
@@ -26,6 +31,7 @@
   --danger: #b42318;
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --footer-wordmark-opacity: 0.55;
 }
 
 @layer base {
@@ -474,6 +480,40 @@
   border-bottom: 1px solid rgba(15, 22, 32, 0.08);
 }
 
+/* Navbar desktop link text roll hover — pure CSS translate3d, 500ms gentle ease, zero layout shift */
+.nav-flip {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.25;
+  contain: layout style;
+}
+
+.nav-flip > span {
+  grid-area: 1 / 1;
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-flip > span:first-child {
+  transform: translate3d(0, 0%, 0);
+}
+
+.nav-flip > span:last-child {
+  transform: translate3d(0, 100%, 0);
+}
+
+a:hover .nav-flip > span:first-child,
+a:focus-visible .nav-flip > span:first-child {
+  transform: translate3d(0, -100%, 0);
+}
+
+a:hover .nav-flip > span:last-child,
+a:focus-visible .nav-flip > span:last-child {
+  transform: translate3d(0, 0%, 0);
+}
+
 @keyframes typingPulse {
   0%, 80%, 100% {
     opacity: 0.35;
@@ -521,6 +561,9 @@
 .mesh-fallback-teal {
   background: linear-gradient(145deg, #edfcfc 0%, #5eead4 55%, #0d9488 100%);
 }
+.mesh-fallback-amber {
+  background: linear-gradient(145deg, #fffbeb 0%, #fcd34d 55%, #d97706 100%);
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -547,9 +590,18 @@
   .pixel-pulse,
   .castiel-mesh-orb,
   .split-card-trigger .split-card-back,
-  .split-card-trigger .split-card-front {
+  .split-card-trigger .split-card-front,
+  .nav-flip > span {
     animation: none !important;
     transition: none !important;
     transform: none !important;
+  }
+  a:hover .nav-flip > span:first-child,
+  a:focus-visible .nav-flip > span:first-child {
+    transform: translate3d(0, 0%, 0) !important;
+  }
+  a:hover .nav-flip > span:last-child,
+  a:focus-visible .nav-flip > span:last-child {
+    transform: translate3d(0, 100%, 0) !important;
   }
 }

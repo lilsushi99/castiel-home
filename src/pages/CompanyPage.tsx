@@ -1,5 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
-import { ChevronRight, User } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { CleaningBucketIcon, Location01Icon } from "@hugeicons/core-free-icons";
 import type { AppRoute } from "../components/Navbar";
 import { CASTIEL_CONFIG } from "../lib/config";
 import { GridCrosshairFrame } from "../components/GridCrosshair";
@@ -9,18 +11,18 @@ import { FallingPillsCard, type FallingPillItem } from "../components/FallingPil
 const ICON_SPRAY = "/src/assets/images/castiel_icon_spray.png";
 
 const AREAS_ITEMS: FallingPillItem[] = [
-  { label: "Akure", rotate: -4, tone: "outline" },
-  { label: "Ado", rotate: 3, tone: "solid" },
-  { label: "Ondo", rotate: -2, tone: "outline" },
-  { label: "Alagbaka", rotate: 4, tone: "solid" },
-  { label: "Osogbo", rotate: -3, tone: "outline" },
+  { label: "Akure", rotate: -4, bg: "#fde047", text: "#0f1620" },
+  { label: "Ado", rotate: 3, bg: "#bef264", text: "#0f1620" },
+  { label: "Ondo", rotate: -2, bg: "#6ee7b7", text: "#0f1620" },
+  { label: "Alagbaka", rotate: 4, bg: "#bae6fd", text: "#0f1620" },
+  { label: "Osogbo", rotate: -3, bg: "#fbcfe8", text: "#0f1620" },
 ];
 
 const SERVICES_ITEMS: FallingPillItem[] = [
-  { label: "Post-construction cleaning", rotate: -2, tone: "solid" },
-  { label: "Home cleaning", rotate: 3, tone: "outline" },
-  { label: "Laundry", rotate: -4, tone: "solid" },
-  { label: "Move-in and move-out", rotate: 2, tone: "outline" },
+  { label: "Post-construction cleaning", rotate: -2, bg: "#3b46e0", text: "#ffffff" },
+  { label: "Home cleaning", rotate: 3, bg: "rgba(255,255,255,0.88)", text: "#1f7a44", borderColor: "#1f7a44" },
+  { label: "Laundry", rotate: -4, bg: "#f5a524", text: "#0f1620" },
+  { label: "Move-in and move-out", rotate: 2, bg: "rgba(255,255,255,0.88)", text: "#6d4be8", borderColor: "#6d4be8" },
 ];
 
 function CursorArrow({ color, flip }: { color: string; flip?: boolean }) {
@@ -144,7 +146,7 @@ export function CompanyPage({ onNavigate }: CompanyPageProps) {
                 className="castiel-btn inline-flex min-h-[48px] cursor-pointer items-center gap-2 whitespace-nowrap px-7 py-3 text-[15px] font-medium"
               >
                 Join us
-                <ChevronRight className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
               </button>
             </div>
 
@@ -246,20 +248,12 @@ export function CompanyPage({ onNavigate }: CompanyPageProps) {
               {CASTIEL_CONFIG.founders.map((founder) => (
                 <figure key={`${founder.name}-${founder.role}`} className="flex flex-col">
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] border border-[#dfe4ec] bg-[#eef0f3]">
-                    {founder.photoSrc ? (
-                      <img
-                        src={founder.photoSrc}
-                        alt={`${founder.name}, ${founder.role} at Castiel`}
-                        className="h-full w-full object-cover object-top"
-                      />
-                    ) : (
-                      <div
-                        className="flex h-full w-full items-center justify-center bg-[#eef0f3] text-[#646e7d]"
-                        aria-label={`${founder.name} portrait frame`}
-                      >
-                        <User className="h-16 w-16 stroke-[1.25] opacity-60" aria-hidden="true" />
-                      </div>
-                    )}
+                    <img
+                      src={founder.photoSrc}
+                      alt={`${founder.name}, ${founder.role} at Castiel`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover object-top"
+                    />
                   </div>
                   <figcaption className="mt-4">
                     <p className="font-display text-[19px] font-semibold tracking-[-0.02em] text-[#0f1620]">
@@ -282,12 +276,14 @@ export function CompanyPage({ onNavigate }: CompanyPageProps) {
             <FallingPillsCard
               title="Areas we serve"
               subtitle="Growing neighborhood by neighborhood with verified local cleaners."
+              iconTile={<HugeiconsIcon icon={Location01Icon} size={22} color="#e11d48" strokeWidth={2} />}
               items={AREAS_ITEMS}
               variant="brand"
             />
             <FallingPillsCard
               title="Our services"
               subtitle="Recurring home care and targeted resets built around your schedule."
+              iconTile={<HugeiconsIcon icon={CleaningBucketIcon} size={22} color="#0d9488" strokeWidth={2} />}
               items={SERVICES_ITEMS}
               variant="light"
             />

@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { Menu, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CastielMark } from "./BrandMark";
 
 export type AppRoute =
@@ -7,6 +7,10 @@ export type AppRoute =
   | "/find-a-cleaner"
   | "/for-cleaners"
   | "/cleaners/apply"
+  | "/cleaners/sign-up"
+  | "/cleaners/sign-in"
+  | "/sign-up"
+  | "/sign-in"
   | "/company"
   | "/company/contact"
   | "/become-a-partner"
@@ -21,6 +25,48 @@ interface NavbarProps {
   onRequestCleaner: () => void;
 }
 
+function FlipText({ label }: { label: string }) {
+  return (
+    <span className="nav-flip">
+      <span>{label}</span>
+      <span aria-hidden="true">{label}</span>
+    </span>
+  );
+}
+
+function HiringTag({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center whitespace-nowrap rounded-[6px] bg-[#e6f4ea] px-2 py-[3px] text-[12px] font-medium leading-none text-[#166534] ${className}`}
+    >
+      We’re hiring
+    </span>
+  );
+}
+
+function MenuLinesIcon({ open, reduceMotion }: { open: boolean; reduceMotion: boolean | null }) {
+  const transition = reduceMotion
+    ? { duration: 0 }
+    : { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };
+
+  return (
+    <span className="relative block h-4 w-[26px]" aria-hidden="true">
+      <motion.span
+        initial={false}
+        animate={open ? { y: 0, rotate: 45 } : { y: -4.5, rotate: 0 }}
+        transition={transition}
+        className="absolute top-1/2 left-0 block h-[1.5px] w-[26px] -translate-y-1/2 bg-[#0f1620]"
+      />
+      <motion.span
+        initial={false}
+        animate={open ? { y: 0, rotate: -45 } : { y: 4.5, rotate: 0 }}
+        transition={transition}
+        className="absolute top-1/2 left-0 block h-[1.5px] w-[26px] -translate-y-1/2 bg-[#0f1620]"
+      />
+    </span>
+  );
+}
+
 export function Navbar({
   currentRoute,
   onNavigate,
@@ -28,14 +74,20 @@ export function Navbar({
   onRequestCleaner,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileMenuOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [mobileMenuOpen]);
 
   const handleNavClick = (
@@ -53,7 +105,7 @@ export function Navbar({
     `inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 transition-colors duration-150 ${
       active
         ? "text-[#0f1620] font-semibold"
-        : "text-[#0f1620]/60 hover:text-[#0f1620] font-medium"
+        : "text-[#0f1620]/65 hover:text-[#0f1620] font-medium"
     }`;
 
   const isForCleanersActive =
@@ -64,7 +116,7 @@ export function Navbar({
 
   return (
     <>
-      <header className="castiel-nav-glass sticky top-0 z-40">
+      <header className="castiel-nav-glass sticky top-0 z-50">
         <div className="mx-auto flex h-[68px] max-w-[1180px] items-center justify-between gap-6 px-5 sm:px-8">
           <a
             href="/"
@@ -86,21 +138,17 @@ export function Navbar({
               onClick={(e) => handleNavClick(e, "/find-a-cleaner")}
               className={navLinkClass(currentRoute === "/find-a-cleaner")}
             >
-              Find a cleaner
+              <FlipText label="Find a cleaner" />
             </a>
 
             <a
               href="/for-cleaners"
               aria-current={isForCleanersActive ? "page" : undefined}
               onClick={(e) => handleNavClick(e, "/for-cleaners")}
-              className={navLinkClass(isForCleanersActive)}
+              className={`${navLinkClass(isForCleanersActive)} gap-[6px]`}
             >
-              <span className="relative inline-flex items-center">
-                <span className="absolute right-0 -top-[14px] whitespace-nowrap rounded-[6px] bg-[#bbf7d0] px-1.5 py-[1px] text-[9.5px] font-semibold leading-tight tracking-[0.01em] text-[#14532d]">
-                  We’re hiring
-                </span>
-                For cleaners
-              </span>
+              <FlipText label="For cleaners" />
+              <HiringTag />
             </a>
 
             <a
@@ -109,7 +157,7 @@ export function Navbar({
               onClick={(e) => handleNavClick(e, "/company")}
               className={navLinkClass(isCompanyActive)}
             >
-              Company
+              <FlipText label="Company" />
             </a>
 
             <a
@@ -118,7 +166,7 @@ export function Navbar({
               onClick={(e) => handleNavClick(e, "/become-a-partner")}
               className={navLinkClass(isPartnerActive)}
             >
-              Become a partner
+              <FlipText label="Become a partner" />
             </a>
           </nav>
 
@@ -132,57 +180,65 @@ export function Navbar({
             </button>
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open menu"
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[9px] border border-[#0f1620]/14 bg-white/90 text-[#0f1620] lg:hidden"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              className="flex h-11 w-11 cursor-pointer items-center justify-center text-[#0f1620] lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <MenuLinesIcon open={mobileMenuOpen} reduceMotion={reduceMotion} />
             </button>
           </div>
         </div>
       </header>
 
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-[#0f1620]/45 backdrop-blur-[2px] lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <div
-            className="flex h-full w-[min(320px,86vw)] flex-col justify-between bg-white p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-drawer-overlay"
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            className="fixed inset-0 top-[68px] z-40 flex justify-end bg-[#0f1620]/30 backdrop-blur-[2px] lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            onClick={() => setMobileMenuOpen(false)}
           >
-            <div>
-              <div className="flex items-center justify-between">
+            <motion.div
+              initial={reduceMotion ? false : { x: "100%" }}
+              animate={{ x: 0 }}
+              exit={reduceMotion ? undefined : { x: "100%" }}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+              }
+              className="flex h-full w-full flex-col justify-between bg-white px-5 pb-6 shadow-2xl sm:max-w-[420px]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <nav className="mt-2 flex flex-col" aria-label="Mobile">
                 <a
                   href="/"
+                  aria-current={currentRoute === "/" ? "page" : undefined}
                   onClick={(e) => handleNavClick(e, "/", "top")}
-                  className="flex items-center gap-2.5 font-display text-[18px] font-semibold text-[#0f1620]"
+                  className={`flex min-h-[58px] w-full items-center border-b border-[#e8ecf2] text-[20px] tracking-[-0.015em] transition-colors ${
+                    currentRoute === "/"
+                      ? "font-semibold text-[#0f1620]"
+                      : "font-normal text-[#0f1620]/80 hover:text-[#0f1620]"
+                  }`}
                 >
-                  <CastielMark className="h-7 w-7" size={28} />
-                  Castiel
+                  Home
                 </a>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close menu"
-                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[9px] border border-[#dfe4ec] text-[#0f1620]"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
 
-              <nav className="mt-8 flex flex-col space-y-1.5 text-[16px]" aria-label="Mobile">
                 <a
                   href="/find-a-cleaner"
                   aria-current={currentRoute === "/find-a-cleaner" ? "page" : undefined}
                   onClick={(e) => handleNavClick(e, "/find-a-cleaner")}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 py-2.5 transition-colors ${
+                  className={`flex min-h-[58px] w-full items-center border-b border-[#e8ecf2] text-[20px] tracking-[-0.015em] transition-colors ${
                     currentRoute === "/find-a-cleaner"
-                      ? "bg-[#f4f5f7] font-semibold text-[#0f1620]"
-                      : "font-medium text-[#0f1620]/60 hover:bg-[#f7f8fa] hover:text-[#0f1620]"
+                      ? "font-semibold text-[#0f1620]"
+                      : "font-normal text-[#0f1620]/80 hover:text-[#0f1620]"
                   }`}
                 >
                   Find a cleaner
@@ -192,28 +248,24 @@ export function Navbar({
                   href="/for-cleaners"
                   aria-current={isForCleanersActive ? "page" : undefined}
                   onClick={(e) => handleNavClick(e, "/for-cleaners")}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 pt-5 pb-2 transition-colors ${
+                  className={`flex min-h-[58px] w-full items-center gap-[8px] border-b border-[#e8ecf2] text-[20px] tracking-[-0.015em] transition-colors ${
                     isForCleanersActive
-                      ? "bg-[#f4f5f7] font-semibold text-[#0f1620]"
-                      : "font-medium text-[#0f1620]/60 hover:bg-[#f7f8fa] hover:text-[#0f1620]"
+                      ? "font-semibold text-[#0f1620]"
+                      : "font-normal text-[#0f1620]/80 hover:text-[#0f1620]"
                   }`}
                 >
-                  <span className="relative inline-flex items-center">
-                    <span className="absolute right-0 -top-[16px] whitespace-nowrap rounded-[6px] bg-[#bbf7d0] px-1.5 py-[1px] text-[10px] font-semibold leading-tight text-[#14532d]">
-                      We’re hiring
-                    </span>
-                    For cleaners
-                  </span>
+                  <span>For cleaners</span>
+                  <HiringTag />
                 </a>
 
                 <a
                   href="/company"
                   aria-current={isCompanyActive ? "page" : undefined}
                   onClick={(e) => handleNavClick(e, "/company")}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 py-2.5 transition-colors ${
+                  className={`flex min-h-[58px] w-full items-center border-b border-[#e8ecf2] text-[20px] tracking-[-0.015em] transition-colors ${
                     isCompanyActive
-                      ? "bg-[#f4f5f7] font-semibold text-[#0f1620]"
-                      : "font-medium text-[#0f1620]/60 hover:bg-[#f7f8fa] hover:text-[#0f1620]"
+                      ? "font-semibold text-[#0f1620]"
+                      : "font-normal text-[#0f1620]/80 hover:text-[#0f1620]"
                   }`}
                 >
                   Company
@@ -223,42 +275,44 @@ export function Navbar({
                   href="/become-a-partner"
                   aria-current={isPartnerActive ? "page" : undefined}
                   onClick={(e) => handleNavClick(e, "/become-a-partner")}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 py-2.5 transition-colors ${
+                  className={`flex min-h-[58px] w-full items-center border-b border-[#e8ecf2] text-[20px] tracking-[-0.015em] transition-colors ${
                     isPartnerActive
-                      ? "bg-[#f4f5f7] font-semibold text-[#0f1620]"
-                      : "font-medium text-[#0f1620]/60 hover:bg-[#f7f8fa] hover:text-[#0f1620]"
+                      ? "font-semibold text-[#0f1620]"
+                      : "font-normal text-[#0f1620]/80 hover:text-[#0f1620]"
                   }`}
                 >
                   Become a partner
                 </a>
               </nav>
-            </div>
 
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onSignIn();
-                }}
-                className="castiel-btn-charcoal min-h-[46px] w-full cursor-pointer px-4 py-2.5 text-[14.5px] font-medium"
-              >
-                Dashboard
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onRequestCleaner();
-                }}
-                className="castiel-btn min-h-[46px] w-full cursor-pointer px-4 py-2.5 text-[14.5px] font-medium"
-              >
-                Request a cleaner
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <div className="border-t border-[#e8ecf2] pt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onSignIn();
+                    }}
+                    className="castiel-btn-charcoal min-h-[46px] w-full cursor-pointer whitespace-nowrap px-3 py-2.5 text-[14px] font-medium"
+                  >
+                    Dashboard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onRequestCleaner();
+                    }}
+                    className="castiel-btn min-h-[46px] w-full cursor-pointer whitespace-nowrap px-3 py-2.5 text-[14px] font-medium"
+                  >
+                    Request a cleaner
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

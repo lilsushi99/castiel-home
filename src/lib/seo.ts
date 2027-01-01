@@ -26,8 +26,32 @@ export const ROUTE_SEO: Record<string, RouteSeoMeta> = {
   "/cleaners/apply": {
     title: "Create your cleaner account — Castiel",
     description:
-      "Sign up with Google, Apple, Facebook, or email to start your Castiel cleaner profile and NIN verification.",
-    path: "/cleaners/apply",
+      "Create your Castiel cleaner account to choose your working days and get matched with nearby homes.",
+    path: "/cleaners/sign-up",
+  },
+  "/cleaners/sign-up": {
+    title: "Create your cleaner account — Castiel",
+    description:
+      "Create your Castiel cleaner account to choose your working days and get matched with nearby homes.",
+    path: "/cleaners/sign-up",
+  },
+  "/cleaners/sign-in": {
+    title: "Cleaner sign in — Castiel",
+    description:
+      "Sign in to your Castiel cleaner account to view matched jobs and manage your schedule.",
+    path: "/cleaners/sign-in",
+  },
+  "/sign-up": {
+    title: "Create your account — Castiel",
+    description:
+      "Create your Castiel account to book vetted home cleaners and manage your visits in one place.",
+    path: "/sign-up",
+  },
+  "/sign-in": {
+    title: "Sign in — Castiel",
+    description:
+      "Sign in to your Castiel account to manage your home cleaning bookings and preferences.",
+    path: "/sign-in",
   },
   "/company": {
     title: "Company — Castiel",

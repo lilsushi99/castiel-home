@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { ChevronRight, ListChecks, Clock, Star } from "lucide-react";
+import { ArrowUpRight, ListChecks, Clock, Star } from "lucide-react";
 import { GoogleMark } from "./components/BrandMark";
 import { Navbar, type AppRoute } from "./components/Navbar";
 import { PixelGridBackground } from "./components/PixelGridBackground";
@@ -17,7 +17,7 @@ import { VideoWidget } from "./components/VideoWidget";
 import { IntercomWidget } from "./components/IntercomWidget";
 import { FindACleanerPage } from "./pages/FindACleanerPage";
 import { ForCleanersPage } from "./pages/ForCleanersPage";
-import { CleanerApplyPage } from "./pages/CleanerApplyPage";
+import { AuthPage } from "./pages/AuthPage";
 import { CompanyPage } from "./pages/CompanyPage";
 import { ContactPage } from "./pages/ContactPage";
 import { BecomePartnerPage } from "./pages/BecomePartnerPage";
@@ -38,7 +38,16 @@ function readCurrentRoute(): AppRoute {
   if (path === "/") return "/";
   if (path === "/find-a-cleaner") return "/find-a-cleaner";
   if (path === "/for-cleaners") return "/for-cleaners";
-  if (path === "/cleaners/apply" || path === "/auth/cleaner") return "/cleaners/apply";
+  if (
+    path === "/cleaners/sign-up" ||
+    path === "/cleaners/apply" ||
+    path === "/auth/cleaner"
+  ) {
+    return "/cleaners/sign-up";
+  }
+  if (path === "/cleaners/sign-in") return "/cleaners/sign-in";
+  if (path === "/sign-up") return "/sign-up";
+  if (path === "/sign-in") return "/sign-in";
   if (path === "/company") return "/company";
   if (path === "/company/contact") return "/company/contact";
   if (path === "/become-a-partner" || path === "/partner") return "/become-a-partner";
@@ -47,8 +56,19 @@ function readCurrentRoute(): AppRoute {
   return "/404";
 }
 
+function isAuthRoute(route: AppRoute): boolean {
+  return (
+    route === "/sign-up" ||
+    route === "/sign-in" ||
+    route === "/cleaners/sign-up" ||
+    route === "/cleaners/sign-in" ||
+    route === "/cleaners/apply"
+  );
+}
+
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => readCurrentRoute());
+  const [askRole, setAskRole] = useState(false);
   const [activeTab, setActiveTab] = useState<ShowcaseTab>("how-it-works");
   const [reviewsOpen, setReviewsOpen] = useState(false);
   const [actionModal, setActionModal] = useState<ActionModalMode>(null);
@@ -57,6 +77,7 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setPageOverlayOpen(false);
+      setAskRole(false);
       setRoute(readCurrentRoute());
     };
     window.addEventListener("popstate", onPopState);
@@ -65,10 +86,18 @@ export default function App() {
 
   useEffect(() => {
     applyRouteSeo(route);
+    const hash = window.location.hash.replace(/^#/, "");
+    if (hash) {
+      window.setTimeout(() => {
+        const el = document.getElementById(hash);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      }, 80);
+    }
   }, [route]);
 
-  const navigate = (nextRoute: AppRoute, hash?: string) => {
+  const navigate = (nextRoute: AppRoute, hash?: string, opts?: { askRole?: boolean }) => {
     setPageOverlayOpen(false);
+    setAskRole(Boolean(opts?.askRole && nextRoute === "/sign-up"));
     const targetUrl = hash ? `${nextRoute}#${hash}` : nextRoute;
     if (
       window.location.pathname !== nextRoute ||
@@ -82,7 +111,7 @@ export default function App() {
       window.setTimeout(() => {
         const el = document.getElementById(hash);
         if (el) el.scrollIntoView({ behavior: "smooth" });
-      }, 40);
+      }, 80);
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -97,30 +126,46 @@ export default function App() {
     }
   };
 
-  const anyModalOpen = reviewsOpen || Boolean(actionModal) || pageOverlayOpen;
+  const onAuthPage = isAuthRoute(route);
+  const anyModalOpen = reviewsOpen || Boolean(actionModal) || pageOverlayOpen || onAuthPage;
   const intercomEnabled = route === "/company" || route === "/for-cleaners";
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#f7f8fa] text-[#0f1620]">
-      <Navbar
-        currentRoute={route}
-        onNavigate={navigate}
-        onSignIn={() => setActionModal("signin")}
-        onRequestCleaner={() => navigate("/find-a-cleaner")}
-      />
+      {!onAuthPage && (
+        <Navbar
+          currentRoute={route}
+          onNavigate={navigate}
+          onSignIn={() => navigate("/sign-up", undefined, { askRole: true })}
+          onRequestCleaner={() => navigate("/find-a-cleaner")}
+        />
+      )}
 
-      {route === "/find-a-cleaner" ? (
+      {route === "/sign-up" ? (
+        <AuthPage
+          role="customer"
+          mode="signup"
+          askRoleOnMount={askRole}
+          onRoleResolved={() => setAskRole(false)}
+          onNavigate={navigate}
+        />
+      ) : route === "/sign-in" ? (
+        <AuthPage role="customer" mode="signin" onNavigate={navigate} />
+      ) : route === "/cleaners/sign-up" || route === "/cleaners/apply" ? (
+        <AuthPage role="cleaner" mode="signup" onNavigate={navigate} />
+      ) : route === "/cleaners/sign-in" ? (
+        <AuthPage role="cleaner" mode="signin" onNavigate={navigate} />
+      ) : route === "/find-a-cleaner" ? (
         <FindACleanerPage
-          onContactNavigate={() => navigate("/company/contact")}
+          onContactNavigate={() => navigate("/company", "speak-with-us")}
           onOverlayChange={setPageOverlayOpen}
+          onNavigate={navigate}
         />
       ) : route === "/for-cleaners" ? (
         <ForCleanersPage
-          onApply={() => navigate("/cleaners/apply")}
-          onContactNavigate={() => navigate("/company/contact")}
+          onApply={() => navigate("/cleaners/sign-up")}
+          onContactNavigate={() => navigate("/company", "speak-with-us")}
         />
-      ) : route === "/cleaners/apply" ? (
-        <CleanerApplyPage onNavigate={navigate} />
       ) : route === "/company" ? (
         <CompanyPage onNavigate={navigate} />
       ) : route === "/company/contact" ? (
@@ -233,7 +278,7 @@ export default function App() {
                     className="castiel-btn mt-6 inline-flex min-h-[48px] cursor-pointer items-center gap-2 whitespace-nowrap px-6 py-3 text-[15px] font-medium"
                   >
                     Request a cleaner
-                    <ChevronRight className="h-4 w-4 stroke-[2.25]" />
+                    <ArrowUpRight className="h-4 w-4 stroke-[2.25]" />
                   </button>
                 </div>
               </div>
@@ -315,15 +360,15 @@ export default function App() {
 
           <ServicesSection />
 
-          <BecomeCleanerSection onApply={() => navigate("/for-cleaners")} />
+          <BecomeCleanerSection onApply={() => navigate("/cleaners/sign-up")} />
 
           <div className="bg-[#f7f8fa] pt-10">
-            <FaqSection onContactNavigate={() => navigate("/company/contact")} />
+            <FaqSection onContactNavigate={() => navigate("/company", "speak-with-us")} />
           </div>
         </main>
       )}
 
-      <FooterSection onNavigate={navigate} />
+      {!onAuthPage && <FooterSection onNavigate={navigate} />}
 
       <GoogleReviewsModal open={reviewsOpen} onClose={() => setReviewsOpen(false)} />
       <SimpleActionModal mode={actionModal} onClose={() => setActionModal(null)} />
@@ -333,7 +378,7 @@ export default function App() {
       />
       <IntercomWidget
         enabled={intercomEnabled && !anyModalOpen}
-        onContactNavigate={() => navigate("/company/contact")}
+        onContactNavigate={() => navigate("/company", "speak-with-us")}
       />
     </div>
   );
